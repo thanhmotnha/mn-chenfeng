@@ -571,9 +571,9 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
         : s.hau.kieu === 'phu' ? `Hậu ốp lên mép sau của hồi, vách, đáy, nóc rồi bắn đinh từ đằng sau; Chenfeng không khoan cam cho hậu. Thùng lùi lại đúng bằng dày hậu, nên sâu thùng ${hien(s.sau_thung)} = hồi sâu ${hien(s.sau_thung - s.hau.t)} + hậu ${hien(s.hau.t)}.`
         : s.hau.kieu === 'day' ? 'Hậu cùng độ dày ván thùng, lọt lòng từng khoang, bắt cam vào hồi / vách / đáy / nóc.' : 'Hậu mỏng lồng vào rãnh soi trên hồi, vách, đáy, nóc.')],
     ['Phào', [F('phao.phu_tro', 'Rộng thanh phụ trợ (0 = không)'), F('phao.noi', 'Nối thanh ngang dài', { select: [['moi_vach', 'Tại mọi vách (đối xứng)'], ['it_nhat', 'Ít mối nối nhất']], span: 2 })]],
-    ['Chân', [F('chan.kieu', 'Kiểu chân trước', { select: [['lot', 'Lọt giữa hai hồi, lùi vào (chuẩn xưởng)'], ['phu', 'Một tấm phủ mặt trước, ngang mặt cánh (cách cũ)']], span: 2 }),
-      F('chan.lui', 'Chân lùi so với mép trước hồi', { khi: s => !s.chan || s.chan.kieu !== 'phu' })],
-      s => (s.thung.noc_day === 'phu_hoi' ? 'Kết cấu nóc, đáy phủ hồi: chân trước vẫn là tấm áp vào khung đế, kiểu chân ở đây không áp dụng.' : s.chan.kieu === 'phu' ? 'Chân là một tấm chạy hết bề ngang, che chân hồi, ngang mặt cánh.' : `Mỗi khoang một tấm chân nằm giữa hai hồi, mặt trước lùi ${hien(s.chan.lui)} so với mép hồi (${hien(s.chan.lui + s.van.t_canh)} so với mặt cánh).`)],
+    ['Chân', [F('chan.kieu', 'Kiểu chân trước', { select: [['lot', 'Lọt giữa hai hồi (chuẩn xưởng)'], ['phu', 'Một tấm phủ mặt trước, ngang mặt cánh (cách cũ)']], span: 2 }),
+      F('chan.lui', 'Lùi thêm vào trong (0 = ngang mép hồi, lùi 1 thân ván so với mặt cánh)', { khi: s => !s.chan || s.chan.kieu !== 'phu' })],
+      s => (s.thung.noc_day === 'phu_hoi' ? 'Kết cấu nóc, đáy phủ hồi: chân trước vẫn là tấm áp vào khung đế, kiểu chân ở đây không áp dụng.' : s.chan.kieu === 'phu' ? 'Chân là một tấm chạy hết bề ngang, che chân hồi, ngang mặt cánh.' : `Mỗi khoang một tấm chân nằm giữa hai hồi, mặt trước lùi ${hien(s.chan.lui + s.van.t_canh)} so với mặt cánh${s.chan.lui > 0 ? `, ${hien(s.chan.lui)} so với mép hồi` : ' (ngang mép hồi)'}.`)],
     // (bản 1.31) kết cấu nóc / đáy: phủ hồi là chuẩn xưởng mới; cách cũ để vẽ được bằng lệnh gốc của Chenfeng
     ['Thùng', [F('thung.noc_day', 'Kết cấu nóc, đáy', { select: [['lot', 'Hồi phủ nóc, đáy — hồi chạy xuống sàn, nóc / đáy lọt từng khoang (vẽ bằng lệnh gốc)'], ['phu_hoi', 'Nóc, đáy phủ hồi — liền cả thùng, hồi + vách kẹp giữa (tạm vẽ bằng nhập tấm)']], span: 2 }),
       F('thung.rong_max', 'Rộng tối đa một thùng (0 = không tách, thùng liền)', { span: 2 })],
@@ -2144,7 +2144,7 @@ ${nk.loai.map((x, i) => `<div class="lkr" data-li="${i}">
       const ghiKM = (nguon === 'luu' && luu.spec && !(luu.spec.ngan_keo && luu.spec.ngan_keo.khung_mat !== undefined) && specCu.ngan_keo && specCu.ngan_keo.khung_mat === 0 && specCu.khoang.some(k => (k.o || []).some(c => c.kieu === 'nk_am'))
         ? ' Hộc kéo âm của tủ này vẽ kiểu cũ (khe + xà ẩn, chưa có khung mặt) — muốn đổi: Chuẩn xưởng → Ngăn kéo âm → Khung mặt.' : '')
         // (1.46.0) tủ vẽ trước 1.46: chân phủ mặt trước, giữ như lúc vẽ
-        + (nguon === 'luu' && luu.spec && !(luu.spec.chan && luu.spec.chan.kieu !== undefined) && specCu.chan && specCu.chan.kieu === 'phu' && specCu.chan.cao > 0 ? ' Chân của tủ này vẽ kiểu cũ (một tấm phủ mặt trước) — muốn chân lùi giữa hai hồi: Chuẩn xưởng → Chân.' : '');
+        + (nguon === 'luu' && luu.spec && !(luu.spec.chan && luu.spec.chan.kieu !== undefined) && specCu.chan && specCu.chan.kieu === 'phu' && specCu.chan.cao > 0 ? ' Chân của tủ này vẽ kiểu cũ (một tấm phủ mặt trước) — muốn chân lọt giữa hai hồi: Chuẩn xưởng → Chân.' : '');
       const khoaCu = nguon === 'luu' ? (Core.tapKhoaCu ? Core.tapKhoaCu(luu.spec, luu.ban) : []).filter(k => specCu.tap && specCu.tap[k] === 0) : khoaBang;
       // (1.36.3) xa_dung: táp vẽ ở 1.36.2 chỉ thiếu khoá này — câu báo nói đúng bản và đúng thứ được về chuẩn mới
       const khoaBao = Core.tapKhoaAnh ? Core.tapKhoaAnh(specCu, khoaCu) : khoaCu;      // (soát 1.36.3) câu báo chỉ nêu khoá đổi hình của táp này; tapCu vẫn giữ mọi khoá

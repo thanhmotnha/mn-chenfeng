@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.46.0';
+  const VERSION = '1.46.1';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -61,7 +61,7 @@
     phao: { trai: 50, phai: 50, tren: 50, phu_tro: 80, noi: 'moi_vach' },   // 0 = không có phào phía đó; phu_tro = bề rộng thanh phụ trợ sau phào
     // kieu (bản 1.46): 'lot' = xà chân LỌT giữa hai hồi từng khoang, lùi `lui` tính từ mép trước hồi (anh Thanh 26/12/2026: "chân lùi 1 thân ván thôi k lùi sâu vậy");
     //   'phu' = cách cũ: một tấm phủ mặt trước, ngang mặt cánh. Tủ bếp / táp có xà riêng (len_lui / lui_chan); nóc đáy phủ hồi giữ chân trước áp vào khung đế.
-    chan: { cao: 100, kieu: 'lot', lui: 17.5 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
+    chan: { cao: 100, kieu: 'lot', lui: 0 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
     than: { cao_duoi: 2150 },  // cao thân dưới tính từ sàn; 0 = một thân. (1.36.4 — anh Thanh 16/10/2026, ảnh tủ 3000 × 2800: thân dưới 2150 + thân trên 600; trước 2200)
     // Tách thùng theo bề ngang (anh Jason 03/10/2026: "khổ ván 2 m thường sẽ tách thùng, thùng bé thì kẹp khung chung"):
     //   thùng nào rộng quá rong_max thì tách thành các thùng riêng, mỗi thùng có 2 hồi của nó (chỗ tách = 2 hồi áp lưng);
@@ -3295,12 +3295,17 @@
       }
     }
     if (isFinite(v) && v < soBan('1.46.0')) {
-      // Trước 1.46 chân trước là một tấm phủ ngang mặt cánh. Anh Thanh chốt 26/12/2026: chân lọt giữa hai hồi, lùi 1 thân ván.
+      // Trước 1.46 chân trước là một tấm phủ ngang mặt cánh. Anh Thanh chốt 26/12/2026: chân lọt giữa hai hồi, lùi 1 thân ván so với MẶT CÁNH (= ngang mép trước hồi).
       const c = spec.chan && typeof spec.chan === 'object' ? spec.chan : null;
       if (c && c.kieu === undefined && DEFAULT_SPEC.chan.kieu === 'lot' && Number(c.cao) > 0 && (spec.loai_sp === undefined || spec.loai_sp === 'tu')) {
         spec.chan = Object.assign({}, c, { kieu: DEFAULT_SPEC.chan.kieu, lui: DEFAULT_SPEC.chan.lui });
-        doi.push(`Chân tủ đổi sang chuẩn mới: lọt giữa hai hồi, lùi ${g(DEFAULT_SPEC.chan.lui)} (bản cũ: một tấm phủ mặt trước). Muốn đổi lại: Chuẩn xưởng → Chân.`);
+        doi.push(`Chân tủ đổi sang chuẩn mới: lọt giữa hai hồi, ngang mép hồi — lùi 1 thân ván so với mặt cánh (bản cũ: một tấm phủ mặt trước). Muốn đổi lại: Chuẩn xưởng → Chân.`);
       }
+    }
+    // (1.46.1 — anh Thanh, trên ảnh mặt cắt: "lùi so với mép cánh thôi") bản thử 1.46.0 lùi 17,5 tính từ mép hồi → về ngang mép hồi. Tủ ĐÃ VẼ ở 1.46.0 giữ số lúc vẽ.
+    if (isFinite(v) && v === soBan('1.46.0') && spec.chan && spec.chan.kieu === 'lot' && spec.chan.lui === 17.5) {
+      spec.chan = Object.assign({}, spec.chan, { lui: 0 });
+      doi.push('Chân tủ về ngang mép hồi, lùi 1 thân ván so với mặt cánh (bản thử 1.46.0 lùi sâu thêm 17,5).');
     }
     if (isFinite(v) && v < soBan('1.29.2')) {
       // Bản 1.29.2 (anh Thanh 08/10/2026: "các phần hậu chỉ có 6,5 mm thôi, không có 6 hay 5"): hậu mỏng của xưởng là ván 6,5. Chỉ đổi khi số đang lưu đúng bằng mặc định cũ (phủ 6, soi rãnh 5) — người dùng gõ số khác thì giữ.
