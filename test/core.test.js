@@ -2335,7 +2335,7 @@ T('Dãy bếp (bản 1.34) — ô hốc, khoang tủ lạnh, tủ lò, kệ, gó
   const D = C.DEFAULT_SPEC, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma))), t = D.van.t, tc = D.van.t_canh;
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  eq(C.VERSION, '1.42.0', 'phiên bản 1.42.0');
+  eq(C.VERSION, '1.42.1', 'phiên bản 1.42.1');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO], co = ma => MAU.some(m => m.ma === ma);
   for (const ma of ['BC-TL-700', 'BC-TL-830', 'BC-TL-910', 'BC-LO-600', 'BD-KE-150', 'BD-KE-200', 'BD-KE-300', 'BT-KE-150', 'BT-KE-200', 'BT-KE-300',
     'BD-GOC-900-T', 'BD-GOC-900-P', 'BD-GOC-990-T', 'BD-GOC-990-P', 'BD-GOCLA-900-T', 'BD-GOCLA-900-P', 'BT-GOC-900-T', 'BT-GOC-900-P', 'BT-GOC-990-T', 'BT-GOC-990-P', 'BT-GOCLA-900-T', 'BT-GOCLA-900-P']) ok(co(ma), `có mẫu ${ma}`);
@@ -5637,6 +5637,17 @@ T('Chỉ hốc máy rửa bát 610 — vòng soát (bản 1.40.2)', () => {
   { const s = s460(); ok(C.tenMrb(s) && s.ten === MOI, 'tenMrb trả true khi đổi'); ok(!C.tenMrb(s), 'lần hai: không đổi'); }
   // specDaVe KHÔNG đổi tên (tủ đã vẽ: dò theo hình, tên như lúc vẽ cho tới khi bảng chuyển)
   eq(C.specDaVe(s460(), '1.40.1').ten, 'Khoang máy rửa bát 45 (hốc 460)', 'specDaVe giữ tên lúc vẽ');
+});
+
+T('Lỗ cam nóc không lộ mặt trên món thấp (bản 1.42.1)', () => {
+  const noc = M => P(M, 'NOC').map(p => p.big), ap = m => C.build(C.apMau(C.DEFAULT_SPEC, m));
+  { const M = ap('TAP-GO2'); ok(noc(M).length && noc(M).every(b => b === 1), 'táp gờ chắn: cam nóc ở mặt dưới', noc(M));
+    ok(C.toChenfeng(M).json.ModelSpace.filter(x => x.Name === 'Nóc').every(x => x.BigHole === 1), 'xuất sang Chenfeng: BigHole = 1'); }
+  const tu = (cao, o) => C.build(Object.assign({ rong: 1000, cao, than: { cao_duoi: 0 }, phao: { trai: 0, phai: 0, tren: 0 }, thung: { noc_day: 'lot' }, khoang: [{ canh: 2, dot: [] }] }, o));
+  eq([noc(tu(1200)), noc(tu(1700)), noc(tu(1701)), noc(tu(2200))], [[1], [1], [0], [0]], 'tủ tới 1700: mặt dưới; cao hơn: mặt trên như cũ');
+  { const M = tu(700, { khoang: [{ canh: 2, dot: [], o: [{ tu: 0, kieu: 'nk_am', so: 2 }] }] }); ok(P(M, 'DEM').length, 'ca thử có vách đệm');
+    eq(noc(M), [0], 'vách đệm tì dưới nóc: giữ mặt trên'); ok(M.notes.some(x => /lỗ cam của nóc/.test(x)), 'có ghi chú lỗ lộ', M.notes); }
+  for (const m of ['BT-CANH-600', 'BT-HMK-700']) ok(noc(ap(m)).every(b => b === 0), `${m}: tủ bếp trên giữ mặt trên`);
 });
 
 console.log(`\n${pass} đạt, ${fail} hỏng`);

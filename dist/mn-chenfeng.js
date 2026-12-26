@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ tủ vào Chenfeng — v1.42.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
+/* Một Nhà · Vẽ tủ vào Chenfeng — v1.42.1 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
 ;(function(){
 /*!
  * mncf-core.js — Một Nhà · Vẽ tủ vào Chenfeng
@@ -14,7 +14,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.42.0';
+  const VERSION = '1.42.1';
+  const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
   const g = v => String(rn(v, 2)).replace('.', ',');
@@ -1645,6 +1646,13 @@
       // chân gỗ: khối phụ cho hình 3D (không phải tấm — không vào bảng cắt / lệnh nhập), 40 × 40 ở 4 góc dưới đáy, cách mép 40
       if (TP.chan_go > 0) { const d = M.parts.find(p => p.loai === 'DAY'), a = 40, e = 40; if (d) for (const [x, y] of [[d.x0 + e, d.y0 + e], [d.x1 - e - a, d.y0 + e], [d.x0 + e, d.y1 - e - a], [d.x1 - e - a, d.y1 - e - a]]) (M.khoi_phu = M.khoi_phu || []).push({ ten: 'Chân gỗ', b: [rn(x), rn(y), 0, rn(x + a), rn(y + a), rn(TP.chan_go)], mau: '#c9a57a', vat: [x < (d.x0 + d.x1) / 2 ? -1 : 1, y < (d.y0 + d.y1) / 2 ? -1 : 1] }); }
       M.info.tap = { go: TP.go, bo: TP.bo, noc: TP.noc, day: TP.day, dua: TP.dua, chan_go: TP.chan_go, tay_nam: TP.tay_nam };
+    }
+    // (bản 1.42.1 — anh Thanh 26/12/2026, ảnh Chenfeng: lỗ cam hở trên mặt táp) món đứng sàn thấp hơn tầm mắt (táp, tủ thấp): mặt trên của nóc LỘ ra → cam của nóc
+    // vào mặt DƯỚI. Tủ cao giữ mặt trên (khuất, dễ vặn); tủ bếp giữ (dưới: đá / mặt bếp che, trên: treo cao); nóc phủ hồi không có cam (cam nằm ở hồi); táp lưu trước 1.34.1 (không khoá `tap`) dựng y cũ.
+    if (!B && H <= TAM_MAT_NOC && (TP || s.loai_sp !== 'tap') && !phuHoi && !(TP && TP.noc === 'phu')) for (const p of M.parts) if (p.loai === 'NOC' && Math.abs(p.z1 - topBody.z1) < TOL) {
+      // vách đệm tì dưới nóc che mất chỗ vặn (như đợt trên vách đệm) → đành để mặt trên, nói rõ
+      if (M.parts.some(d => d.loai === 'DEM' && d.khoang === p.khoang && Math.abs(d.z1 - p.z0) < TOL)) note(`Khoang ${p.khoang + 1}: lỗ cam của nóc nằm ở mặt trên (lộ ra) — vách đệm hộc ngăn kéo tì ngay dưới nóc, mặt dưới không vặn được; dán nắp che lỗ.`);
+      else p.big = 1;
     }
     kiemSX(M, bao, nkRongDaBao);
     for (const f of kiemLienKet(M.parts)) {
