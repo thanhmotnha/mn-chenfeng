@@ -77,18 +77,18 @@ async function open(browser, file, opt) {
 async function testPage(browser) {
   console.log('— Trang độc lập: kéo đợt, đặt ngăn kéo các loại');
   const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
-  ok(/v1\.43\.0/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
+  ok(/v1\.44\.0/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
   // bản 1.27 — BẢNG ÍT CHỮ, ÍT THẺ (anh Thanh 05/10/2026 20:17: "giao diện hơi rườm rà"; 20:52: "nhiều chữ quá a đọc k quen").
   // Trang độc lập: thẻ làm việc Tủ · Phòng · Kết quả + nút ⚙ (Chuẩn xưởng, Hướng dẫn nằm ở hàng thẻ phụ); chữ hướng dẫn ẩn sẵn, nút "?" bật lại và máy nhớ.
   {
     const theHien = () => page.evaluate(() => [...document.getElementById('mncf-host').shadowRoot.querySelectorAll('header .tab')].filter(b => b.getClientRects().length > 0).map(b => b.dataset.tab || b.dataset.act).join(' '));
-    ok((await theHien()) === 'tu phong kq the-them', 'hàng thẻ: Tủ · Phòng · Kết quả · ⚙', await theHien());
+    ok((await theHien()) === 'tu phong phoi kq the-them', 'hàng thẻ: Tủ · Phòng · Phối vách · Kết quả · ⚙', await theHien());
     await S(page, '[data-act="the-them"]').click();
-    ok((await theHien()) === 'tu phong kq the-them chuan hd', 'bấm ⚙: thêm hàng thẻ phụ Chuẩn xưởng · Hướng dẫn (trang độc lập không có Màu, Đo mạng)', await theHien());
+    ok((await theHien()) === 'tu phong phoi kq the-them chuan hd', 'bấm ⚙: thêm hàng thẻ phụ Chuẩn xưởng · Hướng dẫn (trang độc lập không có Màu, Đo mạng)', await theHien());
     await S(page, '.tab[data-tab="hd"]').click();
     ok(await S(page, '.pane[data-pane="hd"]').isVisible() && (await S(page, '.pane[data-pane="hd"] .sum li').first().isVisible()), 'thẻ Hướng dẫn: chữ vẫn hiện đủ (ít chữ không áp vào thẻ này)');
     await S(page, '.tab[data-tab="tu"]').click();
-    ok((await theHien()) === 'tu phong kq the-them', 'về thẻ Tủ: hàng thẻ phụ gọn lại', await theHien());
+    ok((await theHien()) === 'tu phong phoi kq the-them', 'về thẻ Tủ: hàng thẻ phụ gọn lại', await theHien());
     const chu = () => page.evaluate(() => { const r = document.getElementById('mncf-host').shadowRoot, v = e => !!e && e.getClientRects().length > 0, p = r.querySelector('.pane[data-pane="tu"]');
       return [[...p.querySelectorAll('.hint:not(.tt)')].filter(v).length > 0, v(p.querySelector('.legend')), v(p.querySelector('.sum')), true, r.querySelector('[data-act="chu"]').getAttribute('aria-pressed'), localStorage.getItem('mncf.ui.chu')]; });
     ok(JSON.stringify(await chu()) === '[false,false,false,true,"false",null]', 'mặc định ÍT CHỮ: không hiện chữ hướng dẫn, chú giải màu, dòng mô tả tủ — dòng mô tả của mẫu đang chọn thì vẫn hiện', await chu());

@@ -202,7 +202,11 @@
   const saoLo = h => { const c = new CylinderHole(h.FId.Object); c.MId = { Object: h.MId.Object }; c.box = h.box.slice();
     if (h._Matrix) { c._Matrix = new M4().copy(h._Matrix); c.Radius = h.Radius; c.Height = h.Height; c.GroupId = { Index: h.GroupId.Index }; c.Type = h.Type; } return c; };
   const loCua = tam => ents.filter(e => e instanceof CylinderHole && !e.IsErase && (tam.includes(e.FId.Object) || tam.includes(e.MId.Object)));
-  const sizeOf = (o) => { const xs = o.ContourCurve.map(c => c.pt[0]), ys = o.ContourCurve.map(c => c.pt[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; };
+  // bản 1.44.0: cạnh cong (bul = tan(góc / 4)) tính vào hộp bao — chia nhỏ cung như hình thật
+  const sizeOf = (o) => { const L = o.ContourCurve, xs = [], ys = []; L.forEach((c, i) => { const b = L[(i + 1) % L.length].pt, a = c.pt; xs.push(a[0]); ys.push(a[1]); if (!c.bul) return;
+    const g = 4 * Math.atan(c.bul), k = (1 - c.bul * c.bul) / (4 * c.bul), X = (a[0] + b[0]) / 2 - (b[1] - a[1]) * k, Y = (a[1] + b[1]) / 2 + (b[0] - a[0]) * k;
+    for (let j = 1; j < 200; j++) { const t = g * j / 200, u = a[0] - X, v = a[1] - Y; xs.push(X + u * Math.cos(t) - v * Math.sin(t)); ys.push(Y + u * Math.sin(t) + v * Math.cos(t)); } });
+    return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map(v => Math.round(v * 1000) / 1000); };
   function boardFromJSON(o) {
     if (!Array.isArray(o.ContourCurve) || !(o.Thickness > 0) || !Array.isArray(o.Pos)) throw new Error('bad board');
     const [w, h] = sizeOf(o), [x, y, z] = o.Pos, t = o.Thickness;

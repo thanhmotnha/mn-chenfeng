@@ -171,7 +171,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     // (Màu · Chuẩn xưởng · Hướng dẫn · Đo mạng — đang hiện vì thẻ Màu đang mở): MỖI hàng phải nằm trên một dòng ở cả hai bề rộng
     r = await H.locator('.tabs:not(.tabs2)').evaluate(e => { const p = e.closest('.panel'), e2 = p.querySelector('.tabs2'), cao = x => Math.round(x.getBoundingClientRect().height), rong = Math.round(p.getBoundingClientRect().width), c = [cao(e), cao(e2)], cu = p.style.width;
       p.style.width = '448px'; const hep = [cao(e), cao(e2)], rong_hep = Math.round(p.getBoundingClientRect().width); p.style.width = cu; return { cao: c, so: [e.children.length, e2.children.length], rong, hep, rong_hep, phu_hien: !e2.hidden }; });
-    ok(JSON.stringify(r.so) === '[5,4]' && r.phu_hien && Math.min(...r.cao) > 0 && Math.max(...r.cao) < 44 && r.rong === 560 && Math.min(...r.hep) > 0 && Math.max(...r.hep) < 44 && r.rong_hep === 448, 'hàng thẻ chính (5 nút) và hàng thẻ phụ (4 nút): mỗi hàng nằm trên MỘT dòng ở bảng mặc định (rộng 560) và cả khi bảng hẹp còn 448', r);
+    ok(JSON.stringify(r.so) === '[6,4]' && r.phu_hien && Math.min(...r.cao) > 0 && Math.max(...r.cao) < 44 && r.rong === 560 && Math.min(...r.hep) > 0 && Math.max(...r.hep) < 44 && r.rong_hep === 448, 'hàng thẻ chính (6 nút) và hàng thẻ phụ (4 nút): mỗi hàng nằm trên MỘT dòng ở bảng mặc định (rộng 560) và cả khi bảng hẹp còn 448', r);
     const truocLai = dem('/CAD-materialList');
     await H.locator('[data-act="vl-lai"]').click();
     await page.waitForFunction(() => /Đã đọc lại kho vật liệu: 133 màu/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.status').textContent), null, { timeout: 10000 });

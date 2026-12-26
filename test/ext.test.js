@@ -109,15 +109,15 @@ async function chonBepExt(page, H, ma) {
     ok((await hienAn()) === '00000000', 'bấm ⋯ lần nữa: gọn lại', await hienAn());
     // thẻ: chỉ còn các thẻ làm việc + nút ⚙; Màu / Chuẩn xưởng / Hướng dẫn / Đo mạng nằm ở hàng thẻ phụ sau nút ⚙
     const theHien = () => page.evaluate(() => [...document.getElementById('mncf-host').shadowRoot.querySelectorAll('header .tab')].filter(b => b.getClientRects().length > 0).map(b => b.dataset.tab || b.dataset.act).join(' '));
-    ok((await theHien()) === 'tu phong kho kq the-them', 'hàng thẻ: Tủ · Phòng · Kho mẫu · Kết quả · ⚙', await theHien());
+    ok((await theHien()) === 'tu phong kho phoi kq the-them', 'hàng thẻ: Tủ · Phòng · Kho mẫu · Phối vách · Kết quả · ⚙', await theHien());
     await H.locator('[data-act="the-them"]').click();
-    ok((await theHien()) === 'tu phong kho kq the-them mausac chuan hd do-mang' && (await H.locator('[data-act="the-them"]').getAttribute('aria-expanded')) === 'true', 'bấm ⚙: hiện hàng thẻ phụ Màu · Chuẩn xưởng · Hướng dẫn · Đo mạng', await theHien());
+    ok((await theHien()) === 'tu phong kho phoi kq the-them mausac chuan hd do-mang' && (await H.locator('[data-act="the-them"]').getAttribute('aria-expanded')) === 'true', 'bấm ⚙: hiện hàng thẻ phụ Màu · Chuẩn xưởng · Hướng dẫn · Đo mạng', await theHien());
     await H.locator('.tab[data-tab="chuan"]').click();
     ok(await H.locator('.pane[data-pane="chuan"]').isVisible() && /\bon\b/.test(await H.locator('[data-act="the-them"]').getAttribute('class')) && /chuan/.test(await theHien()), 'chọn Chuẩn xưởng: mở thẻ đó, nút ⚙ sáng, hàng thẻ phụ còn hiện');
     await H.locator('[data-act="the-them"]').click();
     ok(/chuan/.test(await theHien()) && await H.locator('.pane[data-pane="chuan"]').isVisible(), 'đang ở một thẻ phụ mà bấm ⚙: hàng thẻ phụ không gọn mất (kẻo thẻ đang mở không còn nút)', await theHien());
     await H.locator('.tab[data-tab="tu"]').click();
-    ok((await theHien()) === 'tu phong kho kq the-them' && await H.locator('.pane[data-pane="tu"]').isVisible(), 'về thẻ Tủ: hàng thẻ phụ tự gọn lại', await theHien());
+    ok((await theHien()) === 'tu phong kho phoi kq the-them' && await H.locator('.pane[data-pane="tu"]').isVisible(), 'về thẻ Tủ: hàng thẻ phụ tự gọn lại', await theHien());
     // Đo mạng tới Chenfeng (anh Thanh 05/10/2026 20:14: "làm sao hết lag nhỉ"; 21:56: "làm sao để máy chủ ổn định được" — để anh tự so các đường VPN). Đã đo trên máy anh: đường tới Chenfeng
     // RỚT GÓI từng đợt (lượt rớt gói lâu gấp 2 – 10 lần, có lúc đứt hẳn) → một lượt làm nóng (mở kết nối, KHÔNG tính) + 20 lượt hỏi máy chủ Chenfeng (chỉ ĐỌC, lần lượt);
     // dòng trạng thái: xếp loại + SỐ LẦN chậm hoặc rớt (con số để so hai đường mạng) + kết quả lần đo trước.
@@ -179,7 +179,7 @@ async function chonBepExt(page, H, ma) {
     // (bản 1.29.1) Thăm dò lõi (cuối thẻ Hướng dẫn — việc hiếm làm, không thêm nút vào hàng thẻ): chỉ ĐỌC mã nguồn các lớp lệnh của Chenfeng → tải một tệp chữ; bản vẽ không đổi, không lỗi JS
     {
       await H.locator('.tab[data-tab="hd"]').click();
-      ok(await H.locator('.pane[data-pane="hd"] [data-act="tham-do"]').isVisible() && (await theHien()) === 'tu phong kho kq the-them mausac chuan hd do-mang', 'nút Thăm dò lõi nằm cuối thẻ Hướng dẫn, hàng thẻ phụ vẫn 4 nút');
+      ok(await H.locator('.pane[data-pane="hd"] [data-act="tham-do"]').isVisible() && (await theHien()) === 'tu phong kho phoi kq the-them mausac chuan hd do-mang', 'nút Thăm dò lõi nằm cuối thẻ Hướng dẫn, hàng thẻ phụ vẫn 4 nút');
       const truoc = await page.evaluate(() => window.__MOCK__.ents.length);
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), H.locator('[data-act="tham-do"]').click()]);
       const txt = dl ? fs.readFileSync(await dl.path(), 'utf8') : '';
@@ -191,7 +191,7 @@ async function chonBepExt(page, H, ma) {
     }
     await ctx.unroute('https://api.cfcad.cn/CAD-dirQuery');
     await H.locator('[data-act="the-them"]').click();
-    ok((await theHien()) === 'tu phong kho kq the-them', 'bấm ⚙ lần nữa: hàng thẻ phụ gọn lại', await theHien());
+    ok((await theHien()) === 'tu phong kho phoi kq the-them', 'bấm ⚙ lần nữa: hàng thẻ phụ gọn lại', await theHien());
     // ít chữ: chữ hướng dẫn, chú giải màu, dòng mô tả tủ ẩn sẵn; nút "?" bật lại, máy nhớ lựa chọn
     const chuHien = () => page.evaluate(() => { const r = document.getElementById('mncf-host').shadowRoot, v = e => !!e && e.getClientRects().length > 0, p = r.querySelector('.pane[data-pane="tu"]');
       return [[...p.querySelectorAll('.hint:not(.tt)')].filter(v).length > 0, v(p.querySelector('.legend')), v(p.querySelector('.sum')), r.querySelector('[data-act="chu"]').getAttribute('aria-pressed'), localStorage.getItem('mncf.ui.chu')]; });

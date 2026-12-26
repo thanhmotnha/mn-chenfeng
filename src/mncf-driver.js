@@ -767,6 +767,58 @@
    * bỏ đúng các đối tượng của tủ đó bằng lệnh ERASE của Chenfeng rồi vẽ lại tại chỗ theo thông số mới.
    * ------------------------------------------------------------------ */
   D.TAG = Core.KHOA_TU;
+  /**
+   * (bản 1.44.0) VẼ VÁCH phối ở màn hình Phối vách: V = MNCFPhoi…banVe() { json, parts, base, sau, rong }.
+   * opt.goc = điểm mép TRÁI của vách ngay trên MẶT TƯỜNG (người đứng nhìn vào tường), opt.xoay = hướng từ mép trái sang mép phải (độ).
+   * Nhập thẳng trục (lưng vách ở goc.y) → ghi kiểu khoan → đối chiếu → xoay bằng lệnh ROTATE quanh goc → dò lỗi trên tấm thật. Vách không gom thành module, tấm không mang mã tủ
+   * (nút Sửa / Cập nhật tủ của bảng chỉ hiểu một tủ); hoàn tác bằng D.undoLast như mọi lần vẽ.
+   */
+  D.veVach = async (V, opt) => {
+    opt = Object.assign({ onStatus() {} }, opt || {}); opt.onStatus = guard(opt.onStatus);
+    const goc = opt.goc, xoay = Number(opt.xoay) || 0, warnings = [], errors = [];
+    if (!(Array.isArray(goc) && goc.length === 3 && goc.every(v => typeof v === 'number' && isFinite(v)))) return { ok: false, vach: true, giai_doan: 'nhap', errors: ['Toạ độ đặt vách phải là 3 số [x, y, z].'], warnings };
+    D.boManChe();
+    const run = async () => {
+      const offset = [goc[0], r2(goc[1] - V.sau), goc[2]], h0 = hmMark();
+      let res;
+      try { res = await D.importCF(V.json, V.base.map((v, i) => r2(v + offset[i])), Object.assign({}, opt, { co_mau: false })); }
+      catch (e) { return { ok: false, vach: true, giai_doan: 'nhap', errors: [e.message], warnings }; }
+      if (res.cancelled) return { ok: false, vach: true, giai_doan: 'nhap', errors: ['Đã huỷ — chưa vẽ gì.'], warnings };
+      let added = res.added, fix;
+      const truoc = new Set(root.app.Database.ModelSpace.Entitys);
+      try { fix = await D.finalize(added.filter(D.isBoard), opt.khoan, opt); } catch (e) { fix = { fixed: 0, normalized: 0, reason: e.message }; }
+      added = docLaiDS(added, truoc);
+      if (fix.reason) warnings.push(fix.reason);
+      const v = D.verify({ parts: V.parts, templates: [], mat_ngan_keo: [] }, added, offset);
+      if (v.thieu.length) errors.push(`Thiếu ${v.thieu.length} tấm so với thiết kế: ${v.thieu.slice(0, 4).join('; ')}${v.thieu.length > 4 ? '…' : ''}`);
+      errors.push(...v.sai_ten.slice(0, 4));
+      if (v.va_cham.length) errors.push(`${v.va_cham.length} chỗ tấm đè lên nhau: ${v.va_cham.slice(0, 4).join('; ')}${v.va_cham.length > 4 ? '…' : ''}`);
+      if (v.tam_khong_lo.length) warnings.push(`${v.tam_khong_lo.length} tấm tủ chưa có lỗ khoan: ${v.tam_khong_lo.slice(0, 5).join(', ')}${v.tam_khong_lo.length > 5 ? '…' : ''} — xem lại kiểu khoan ở Chuẩn xưởng.`);
+      if (v.hau_co_lo) warnings.push(`Có ${v.hau_co_lo} lỗ khoan dính tới tấm hậu — xoá các lỗ đó trước khi xuất file cắt.`);
+      const loVach = loDinhVach(added); if (loVach) warnings.push(`Có ${loVach} lỗ khoan dính vào tấm ốp / xương vách (vách bắn đinh, vít, không cần lỗ) — xoá các lỗ đó trước khi xuất file cắt và báo lại.`);
+      let quay = null;
+      if (xoay) {
+        opt.onStatus('Xoay vách theo tường…');
+        const tr = new Set(root.app.Database.ModelSpace.Entitys);
+        try { quay = await D.rotate(added, goc, xoay); } catch (e) { quay = { ok: false, steps: 0, reason: String(e && e.message || e) }; }
+        added = docLaiDS(added, tr);      // lệnh ROTATE khoan lại mọi tấm được xoay
+        if (!quay.ok) errors.push(`Chưa xoay được vách ${r2(xoay)}° (${quay.reason || 'lệnh xoay không chạy'}) — vách đang nằm thẳng trục tại điểm đặt. Bấm Hoàn tác rồi vẽ lại.`);
+      }
+      const dl = doLoiSauVe(added, errors, opt.kho, opt.day);
+      const h1 = hmMark(); let steps = 1 + (fix.fixed || fix.normalized ? 1 : 0) + ((quay && quay.steps) || 0);
+      if (h0 && h1 && h1.i > h0.i && h1.i - h0.i <= 8) steps = h1.i - h0.i;
+      D.last = { added, steps, mark: h1, vach: true };
+      opt.onStatus('Xong.');
+      return { ok: errors.length === 0, vach: true, giai_doan: 'xong', errors, warnings, notes: [], goc: goc.slice(), xoay_do: xoay, kiem_tra: v, do_loi: dl, so_tam: added.filter(D.isBoard).length, so_lo: added.filter(D.isHole).length, so_buoc_hoan_tac: steps };
+    };
+    const nav = root.navigator; let ran = false, kq;
+    try { if (nav && nav.locks && typeof nav.locks.request === 'function') { await nav.locks.request('mncf-ve-tu', { mode: 'shared' }, async () => { ran = true; kq = await run(); }); return kq; } } catch (e) { if (ran) throw e; }
+    return run();
+  };
+  /** Lỗ khoan dính vào tấm không khoan (tấm ốp, xương vách). */
+  const loDinhVach = ds => { const kk = new Set(ds.filter(b => D.isBoard(b) && (b.BoardProcessOption.highDrill || []).length && b.BoardProcessOption.highDrill.every(x => x === Core.KHONG_KHOAN) && b.Name !== 'Hậu')), id = x => (x && x.Object) || x; return kk.size ? ds.filter(h => D.isHole(h) && (kk.has(id(h.FId)) || kk.has(id(h.MId)))).length : 0; };
+  /** Số lớn nhất đã dùng của tên vách theo đầu mã (VTV1, VTV2-M1… → 2) — để đặt tên vách kế tiếp không trùng trên bản vẽ. */
+  D.soVach = dau => { let n = 0; try { for (const b of D.all()) if (D.isBoard(b)) { const m = new RegExp('^' + dau + '(\\d+)-').exec(String(b.BoardProcessOption.cabinetName || '')); if (m) n = Math.max(n, +m[1]); } } catch (e) { /* bỏ qua */ } return n; };
   D.newId = () => { let t = ''; const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; for (let i = 0; i < 8; i++) t += A[Math.floor(Math.random() * A.length)]; return t; };
   /** Mã tủ ghi trên tấm ('' nếu tấm không do tiện ích vẽ / vẽ từ bản trước 1.6). */
   D.tagOf = e => { try { return Core.maTuCuaGhiChu(e && e.BoardProcessOption && e.BoardProcessOption.remarks); } catch (err) { return ''; } };

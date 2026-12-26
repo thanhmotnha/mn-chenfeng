@@ -634,6 +634,7 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
     const coKho = inCF && !!Drv && typeof Drv.veKho === 'function' && typeof Drv.khoMau === 'function';      // thẻ Kho mẫu: chỉ trong Chenfeng (đọc kho bằng phiên đăng nhập của trang)
     const coDoMang = inCF && !!Drv && typeof Drv.doMang === 'function';
     const coNhin = inCF && !!Drv && typeof Drv.xem3D === 'function' && typeof Drv.nhinTren === 'function';      // nút Xem 3D / Nhìn từ trên (bản 1.27)
+    const coPhoi = !!(root.MNCFPhoi && root.MNCFPhoiUI && root.MNCF3D_TAO) && (!inCF || (!!Drv && typeof Drv.veVach === 'function'));      // (bản 1.44.0) màn hình Phối vách
     const coMau = inCF && !!Drv && typeof Drv.khoVatLieu === 'function' && typeof Drv.doMauTu === 'function';      // thẻ Màu: chỉ trong Chenfeng (đọc kho vật liệu bằng phiên đăng nhập của trang)
     // Thẻ Màu nhớ trong máy: màu của 3 ô, ô đang bật, các màu vừa dùng, có tự đổ màu cho tủ vẽ mới không. Mỗi màu = { id (mã vật liệu trong kho), ten (mã màu), nhom, hinh }.
     const mauS = { o: { thung: null, mat: null, hau: null }, bat: 'thung', gan: [], tu_dong: false };
@@ -704,7 +705,7 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
     <div class="hrow"><div class="brand">Một Nhà <span>· Vẽ tủ vào Chenfeng · v${Core.VERSION}</span></div>
       <button class="ibtn chu" data-act="chu" aria-pressed="${chuDay ? 'true' : 'false'}" aria-label="Hiện / ẩn chữ hướng dẫn" title="Bảng mặc định ÍT CHỮ: chữ hướng dẫn, chú giải màu, dòng mô tả được ẩn bớt; dòng báo dài thu còn 2 dòng (bấm vào dòng báo để xem hết). Bấm nút này để hiện đủ chữ / ẩn lại — máy nhớ lựa chọn.">?</button>
       ${inCF ? `<button class="ibtn" data-act="wide" title="Đổi bề rộng bảng — bảng rộng thì hình đứng to, kéo đợt dễ hơn">${wide ? 'Thu hẹp' : 'Mở rộng'}</button><button class="ibtn" data-act="close" title="Thu gọn (Alt + M)">—</button>` : ''}</div>
-    <div class="tabs"><button class="tab on" data-tab="tu">Tủ</button>${Ph ? '<button class="tab" data-tab="phong">Phòng</button>' : ''}${coKho ? '<button class="tab" data-tab="kho">Kho mẫu</button>' : ''}<button class="tab" data-tab="kq">Kết quả</button><button class="tab them" data-act="the-them" aria-expanded="false" aria-label="Thẻ khác: ${coMau ? 'Màu, ' : ''}Chuẩn xưởng, Hướng dẫn${coDoMang ? ', Đo mạng' : ''}" title="Thẻ ít dùng: ${coMau ? 'Màu · ' : ''}Chuẩn xưởng · Hướng dẫn${coDoMang ? ' · Đo mạng tới Chenfeng' : ''}">⚙</button></div>
+    <div class="tabs"><button class="tab on" data-tab="tu">Tủ</button>${Ph ? '<button class="tab" data-tab="phong">Phòng</button>' : ''}${coKho ? '<button class="tab" data-tab="kho">Kho mẫu</button>' : ''}${coPhoi ? '<button class="tab" data-act="phoi" title="Phối vách tivi, vách đầu giường: chọn kiểu, sắp tủ cánh kính, kệ, lam, đá… rồi vẽ">Phối vách</button>' : ''}<button class="tab" data-tab="kq">Kết quả</button><button class="tab them" data-act="the-them" aria-expanded="false" aria-label="Thẻ khác: ${coMau ? 'Màu, ' : ''}Chuẩn xưởng, Hướng dẫn${coDoMang ? ', Đo mạng' : ''}" title="Thẻ ít dùng: ${coMau ? 'Màu · ' : ''}Chuẩn xưởng · Hướng dẫn${coDoMang ? ' · Đo mạng tới Chenfeng' : ''}">⚙</button></div>
     <div class="tabs tabs2" hidden>${coMau ? '<button class="tab" data-tab="mausac">Màu</button>' : ''}<button class="tab" data-tab="chuan">Chuẩn xưởng</button><button class="tab" data-tab="hd">Hướng dẫn</button>${coDoMang ? '<button class="tab viec" data-act="do-mang" title="Hỏi máy chủ Chenfeng 20 lần (chỉ đọc, khoảng 15 giây) rồi báo ở dòng trạng thái: tốt / tạm được / kém và mấy lần bị chậm hoặc rớt — đổi đường mạng / VPN rồi đo lại để so">Đo mạng</button>' : ''}</div>
   </header>
   <div class="body">
@@ -3331,6 +3332,56 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       } catch (e) { setStatus('Lỗi khi hiện kết quả: ' + (e && e.message || e)); }
       return rep;
     }
+    /* ---- bản 1.44.0: PHỐI VÁCH (mncf-phoi.js + mncf-phoi-ui.js) ---- */
+    let phoiUI = null;
+    function moPhoi() {
+      if (!coPhoi || busy) return null;
+      if (!phoiUI) phoiUI = root.MNCFPhoiUI({ chuan: () => spec, ve: inCF ? vePhoi : null, dem: inCF ? d => Drv.soVach(d) : null, dong: () => {} });
+      phoiUI.mo(); return phoiUI;
+    }
+    /** Hỏi hai điểm trên mép tường (trái → phải, người đứng nhìn vào vách) rồi vẽ. opt.goc + opt.xoay: đặt thẳng, không hỏi. */
+    async function vePhoi(V, sp, ra, opt) {
+      if (!Drv || busy) return null;
+      if (!Drv.available()) { setStatus('Không thấy bản vẽ Chenfeng trong trang này.'); return null; }
+      let goc = opt && opt.goc, xoay = (opt && opt.xoay) || 0, hut = 0, rep = null;
+      busy = true; paint(); panel.hidden = true; chip.hidden = false;
+      try {
+        if (!goc) {
+          chipChu.textContent = 'Đứng nhìn vào tường: bấm đầu TRÁI của vách, ngay trên mép tường… Esc = thôi';
+          goc = await Drv.hoiDiem('Một Nhà: bấm đầu trái của vách trên mép tường:');
+          chipChu.textContent = 'Bấm tiếp một điểm bên PHẢI, cũng trên mép tường đó… Esc = thôi';
+          const p = goc && await Drv.hoiDiem('Một Nhà: bấm điểm bên phải trên mép tường:');
+          const dai = p ? Math.hypot(p[0] - goc[0], p[1] - goc[1]) : 0;
+          if (!goc || !p || dai < 50) { goc = null; }
+          else { xoay = Math.atan2(p[1] - goc[1], p[0] - goc[0]) * 180 / Math.PI; const tron = Math.round(xoay / 90) * 90; xoay = Math.abs(xoay - tron) < 0.3 ? tron : Math.round(xoay * 1000) / 1000; hut = V.rong - dai; }
+        }
+        if (goc) {
+          chipChu.textContent = 'Đang vẽ vách…';
+          rep = await Drv.veVach(V, { goc, xoay, khoan: spec.khoan.thung, kho: { dai: spec.van.kho_dai, rong: spec.van.kho_rong }, onStatus: setStatus });
+          if (rep.giai_doan === 'xong') {
+            if (hut > 1) rep.warnings.unshift(`Vách rộng ${hien(V.rong)} mà hai điểm vừa bấm chỉ cách nhau ${hien(Math.round(V.rong - hut))} — xem vách có lấn qua tường bên không.`);
+            rep.do_mau = await tuDoMau();
+          }
+        }
+      } catch (e) { rep = { ok: false, vach: true, giai_doan: 'nhap', errors: [String(e && e.message || e)], warnings: [] }; }
+      finally { chip.hidden = true; panel.hidden = false; launch.hidden = true; busy = false; paint(); }
+      if (!rep) { setStatus('Đã thôi — chưa vẽ gì.'); moPhoi(); return null; }
+      showReportVach(rep, V, sp, ra);
+      if (rep.giai_doan === 'xong') Drv.zoom();
+      return rep;
+    }
+    function showReportVach(rep, V, sp, ra) {
+      lastRep = rep; const h = [], xong = rep.giai_doan === 'xong';
+      h.push(rep.ok ? `<div class="msg ok">Đã vẽ vách ${esc(sp.ma)} — ${hien(sp.rong)} × ${hien(sp.cao)}: ${rep.so_tam} tấm, ${rep.so_lo} lỗ khoan.</div>` : `<div class="msg err">${xong ? 'Đã vẽ vách nhưng có chỗ chưa đúng.' : 'Chưa vẽ được vách.'}</div>`);
+      (rep.errors || []).forEach(t => h.push(`<div class="msg err">${esc(t)}</div>`));
+      (rep.warnings || []).forEach(t => h.push(`<div class="msg warn">${esc(t)}</div>`));
+      if (xong) {
+        if (rep.do_loi) h.push(phieuVeHTML(rep.do_loi, 'Dò lỗi sản xuất trên tấm thật', 'phieu-ve', rep.do_loi.dem.loi + rep.do_loi.dem.luu_y > 0) + dongDoLoi(rep.do_loi, true));
+        h.push(`<table><tr><td><b>Phụ kiện, đồ đặt ngoài</b></td><td class="n"><b>SL</b></td></tr>${ra.phu_kien.map(q => `<tr><td>${esc(q.ten)}<br><span class="hint tt" style="margin:0">${esc(q.ghi_chu)}</span></td><td class="n">${esc(q.sl)}</td></tr>`).join('')}</table>`);
+      }
+      $('.report').innerHTML = h.join(''); switchTab('kq');
+      setStatus(rep.ok ? `Đã vẽ vách ${sp.ma}.` : xong ? 'Đã vẽ vách nhưng có chỗ cần xem — thẻ Kết quả.' : 'Chưa vẽ được vách — xem thẻ Kết quả.');
+    }
     let veLaiKho = -1;      // khung mẫu kho đã vẽ mà người dùng vừa bấm vẽ lần nữa (bấm lần hai mới vẽ)
     async function veKhoKhung(j) {
       if (busy) return null;
@@ -4251,6 +4302,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
         if (!r || !r.so_lop) { setStatus('Chưa gom được mã lệnh của Chenfeng trong trang này.'); return; }
         download(`chenfeng-loi-${new Date().toISOString().slice(0, 10)}.txt`, r.noi_dung, 'text/plain').then(kq => setStatus(kq === 'saved' ? `Đã tải tệp mã lõi Chenfeng (${r.so_lop} lớp${r.so_lenh ? `, ${r.so_lenh} lệnh` : ''}, ${Math.round(r.noi_dung.length / 1024)} KB) — gửi tệp đó cho Claude.` : 'Chưa tải được tệp.'));
       }
+      else if (act === 'phoi') { moPhoi(); return; }
       else if (act === 'wide') { wide = !wide; panel.classList.toggle('wide', wide); if (xem) xem.classList.toggle('rong', wide); b.textContent = wide ? 'Thu hẹp' : 'Mở rộng'; try { root.localStorage.setItem(LS_WIDE, wide ? '1' : '0'); } catch (err) { /* bỏ qua */ } paintView(); paintPhong(); }
       else if (act === 'vach-cot') {
         const r = Core.vachTheoCot(spec);
@@ -6010,6 +6062,7 @@ ${svgMB(b, pa, Q)}${L && pa ? `<div class="bochip botab" role="group" aria-label
       getNha: () => { if (!Ph || !nha) return null; dongBoNha(); return chepNha(); },
       setNha: c => { if (!Ph) return null; const x = Ph.docNha(c); if (!x) return null; dongGhep(); x.id = nha.id; nha = Ph.datNha(x).ct; phong = nha.phong.find(q => q.id === nha.chon) || nha.phong[0]; selTuong = 0; selKhung = -1; gocKhac.clear(); phongStore.save(); renderPhong(); return chepNha(); },
       chonPhong: id => { chonPhong(id); return phong ? phong.id : null; }, veNha: () => vePhongNha(), vePhong: () => vePhong(false),
+      moPhoi, vePhoi,
       themAnh: files => themAnh(files), moKhung, veKhung, chuanHoa,
       // phòng đã đo (bản 1.24): nhịp tự hỏi lại máy chủ — phép thử chỉnh cho nhanh
       datDo: o => { if (o && Number(o.lap) >= 100) { DO.lap = Number(o.lap); doVao(); } return { lap: DO.lap }; } };
