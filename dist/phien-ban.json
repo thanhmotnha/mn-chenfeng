@@ -1,9 +1,9 @@
 {
- "phien_ban": "1.42.1",
- "sha256": "3318f0aa7035b19acdecdc39880e91b5a6b8357d53fc230ada7b6b3e01d70528",
- "kich_thuoc": 2293897,
+ "phien_ban": "1.43.0",
+ "sha256": "f428fa5c1af43d947ce0b87cad205d4c9abc5bb641e27bf817c6359082e1841e",
+ "kich_thuoc": 2298005,
  "sx": {
-  "sha256": "cd893c5da4cf58f6876cd035b03c34f1182788d0f842c3aeb14acc79ba67d16f",
+  "sha256": "4ffa526421b9f5f9351cb507e57e120c8cff1cb6e4d4f9f4bd7a7f2aeb806126",
   "kich_thuoc": 41337
  }
 }

@@ -2157,7 +2157,7 @@ T('Tủ bếp — chuẩn anh chốt (bản 1.33.1)', () => {
   const D = C.DEFAULT_SPEC, B0 = C.DEFAULT_BEP, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma)));
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
+  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.|43\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
   // #1 mặt đá 860
   eq([B0.cao_mat, B0.day_da, B0.van_lot, B0.cach_tren, B0.cao_tren, B0.noc, B0.tay_nam], [860, 20, 0, 700, 800, 'giang', 'vat'], 'DEFAULT_BEP: mặt đá 860, đá 20, tủ trên cách 700 cao 800, giằng, tay nắm vát');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO];
@@ -2335,7 +2335,7 @@ T('Dãy bếp (bản 1.34) — ô hốc, khoang tủ lạnh, tủ lò, kệ, gó
   const D = C.DEFAULT_SPEC, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma))), t = D.van.t, tc = D.van.t_canh;
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  eq(C.VERSION, '1.42.1', 'phiên bản 1.42.1');
+  eq(C.VERSION, '1.43.0', 'phiên bản 1.43.0');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO], co = ma => MAU.some(m => m.ma === ma);
   for (const ma of ['BC-TL-700', 'BC-TL-830', 'BC-TL-910', 'BC-LO-600', 'BD-KE-150', 'BD-KE-200', 'BD-KE-300', 'BT-KE-150', 'BT-KE-200', 'BT-KE-300',
     'BD-GOC-900-T', 'BD-GOC-900-P', 'BD-GOC-990-T', 'BD-GOC-990-P', 'BD-GOCLA-900-T', 'BD-GOCLA-900-P', 'BT-GOC-900-T', 'BT-GOC-900-P', 'BT-GOC-990-T', 'BT-GOC-990-P', 'BT-GOCLA-900-T', 'BT-GOCLA-900-P']) ok(co(ma), `có mẫu ${ma}`);
@@ -5648,6 +5648,18 @@ T('Lỗ cam nóc không lộ mặt trên món thấp (bản 1.42.1)', () => {
   { const M = tu(700, { khoang: [{ canh: 2, dot: [], o: [{ tu: 0, kieu: 'nk_am', so: 2 }] }] }); ok(P(M, 'DEM').length, 'ca thử có vách đệm');
     eq(noc(M), [0], 'vách đệm tì dưới nóc: giữ mặt trên'); ok(M.notes.some(x => /lỗ cam của nóc/.test(x)), 'có ghi chú lỗ lộ', M.notes); }
   for (const m of ['BT-CANH-600', 'BT-HMK-700']) ok(noc(ap(m)).every(b => b === 0), `${m}: tủ bếp trên giữ mặt trên`);
+});
+
+T('Kho mẫu: nhận vách ốp / chi tiết cong theo tên (bản 1.43.0)', () => {
+  const loc = (l, ds) => ds.filter(t => C.khoTheoTen(l, t));
+  const V = ['Vách tivi 1', 'Vách đầu giường', 'VÁCH TV 3', 'Ốp tường phòng khách', 'Vách ốp lam sóng', '电视背景墙', '床头墙板', '护墙板', 'Vách đầu giường'.normalize('NFD')];
+  eq(loc('vach', V), V, 'vách ốp: Việt, Trung, chữ dấu rời');
+  eq(loc('vach', ['Tủ tivi 1', 'Kệ tivi', 'Vách ngăn', 'Vách kính tắm', 'Giường 1m8', '床头柜', '衣柜', '', null]), [], 'không lấy tủ, vách ngăn, vách kính');
+  const G = ['Tủ bo góc', 'Vách cong', 'Kệ vòm', '圆弧柜', '弧形板', 'Tab bo tròn'];
+  eq(loc('cong', G), G, 'chi tiết cong');
+  eq(loc('cong', ['Tủ ban công', 'Công tắc', 'Gia công', 'Tủ áo', '衣柜']), [], '“công” không phải cong');
+  ok(!C.khoTheoTen('la', 'Vách tivi'), 'loại lạ: không nhận');
+  eq([C.khoPhuHau('Vách tivi 1', 60), C.khoPhuHau('Vách tivi 1', 350), C.khoPhuHau('Vách đầu giường', 350), C.khoPhuHau('Tủ áo', 600), C.khoPhuHau('Tủ áo')], [false, true, false, true, true], 'phủ hậu: vách mỏng ≤ 80 không; thùng sâu có; tên vách đầu giường không');
 });
 
 console.log(`\n${pass} đạt, ${fail} hỏng`);

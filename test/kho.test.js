@@ -157,7 +157,7 @@ async function chay() {
     goiAPI.length = 0;
     await H.locator('.tab[data-tab="kho"]').click();
     await page.waitForFunction(() => /chưa có mẫu/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.kluoi').textContent), null, { timeout: 8000 });
-    eq(await H.locator('.knhom .knut').allTextContents(), ['Tủ áo', 'Tủ tivi', 'Tủ giày – sảnh'], 'nhóm nhanh: chỉ hiện nhóm có thư mục khớp tên trong kho của tài khoản');
+    eq(await H.locator('.knhom .knut').allTextContents(), ['Tủ áo', 'Tủ tivi', 'Tủ giày – sảnh', 'Vách ốp', 'Chi tiết cong'], 'nhóm nhanh: nhóm có thư mục khớp tên + hai nhóm tìm cả kho (1.43.0)');
     // nhóm đầu (Tủ áo) được mở sẵn — ở kho giả thư mục đó rỗng → báo; bấm Tủ tivi: bỏ qua thư mục trùng tên mà rỗng
     ok((await H.locator('.knut.on').textContent()) === 'Tủ áo' && (await H.locator('[data-ui="kho-dir"]').inputValue()) === '33', 'mở thẻ lần đầu: đọc cây thư mục, mở sẵn nhóm đầu tiên', await H.locator('[data-ui="kho-dir"]').inputValue());
     // (bản 1.29.1 — anh Thanh 07/10/2026: "thư mục phụ kiện và tủ lẫn nhau khó sắp xếp"; "những cái chưa có mẫu thì bỏ đi"): ô Thư mục chia nhóm Tủ / Phụ kiện / Khác theo TÊN,
@@ -187,13 +187,23 @@ async function chay() {
     await H.locator('[data-ui="kho-tim"]').fill('khongco'); await H.locator('[data-ui="kho-tim"]').press('Enter');
     await page.waitForFunction(() => /Không có mẫu nào tên chứa/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.kluoi').textContent), null, { timeout: 8000 });
     ok(true, 'tìm không ra: báo rõ');
+    // (1.43.0) nhóm tìm CẢ KHO: mẫu nằm ở nhiều thư mục, nhận theo tên mẫu; thư mục lỗi thì bỏ qua + nói số
+    MAU[32].push(mau(9301, 'Vách đầu giường bo cong 2', 2800, 60, 1200), mau(9302, '电视背景墙 圆弧', 3600, 60, 2700), mau(9303, 'Tủ ban công', 900, 400, 2000));
+    const coLuoi = n => page.waitForFunction(k => { const r = document.getElementById('mncf-host').shadowRoot; return !/Đang/.test(r.querySelector('.kluoi').textContent) && r.querySelectorAll('.kmc').length === k; }, n, { timeout: 15000 });
+    await H.locator('.knut[data-v="vach"]').click(); await coLuoi(3);
+    eq(await H.locator('.kmc b').allTextContents(), ['Vách nền sofa 1', 'Vách đầu giường bo cong 2', '电视背景墙 圆弧'], 'Vách ốp: gom từ hai thư mục, không lẫn tủ');
+    ok((await H.locator('.knut.on').textContent()) === 'Vách ốp' && (await H.locator('[data-ui="kho-dir"] option:checked').textContent()) === 'Cả kho' && /thư mục Tủ giày/.test(await H.locator('.kmc').nth(1).getAttribute('title')), 'ô Thư mục ghi “Cả kho”, chú giải ghi mẫu ở thư mục nào');
+    await H.locator('.knut[data-v="cong"]').click(); await coLuoi(2);
+    eq(await H.locator('.kmc b').allTextContents(), ['Vách đầu giường bo cong 2', '电视背景墙 圆弧'], 'Chi tiết cong: “ban công” không tính là cong');
+    await H.locator('.kmc').first().click();
+    eq(await Promise.all(['kho-rong', 'kho-sau', 'kho-cao'].map(n => H.locator(`[data-ui="${n}"]`).inputValue())), ['2800', '60', '1200'], 'chọn mẫu ở chế độ cả kho: điền cỡ mẫu, đặt được như mẫu thường');
     // thư mục con + lên thư mục chứa
     await H.locator('[data-ui="kho-dir"]').selectOption('30');
     await page.waitForFunction(() => { const sr = document.getElementById('mncf-host').shadowRoot; return sr.querySelectorAll('.kcon .knut').length === 3 && /không có mẫu trực tiếp/.test(sr.querySelector('.kluoi').textContent); }, null, { timeout: 8000 });
     ok(/không có mẫu trực tiếp/.test(await H.locator('.kluoi').innerText()) && (await H.locator('[data-ui="kho-tim"]').inputValue()) === '', 'chọn thư mục mẹ: báo chọn thư mục con, ô tìm được xoá');
     eq(await H.locator('.kcon .knut').allTextContents(), ['↑ lên', 'Tủ tivi ›', 'Tủ giày - sảnh ›'], 'có nút lên + các thư mục con có mẫu (bản 1.29.1: "Tủ áo" rỗng không còn hiện khi đã rời nó)');
     await H.locator('.kcon .knut', { hasText: 'Tủ giày' }).click();
-    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length === 1 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
+    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length === 4 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
     await H.locator('.kmc').first().click();
     eq(await Promise.all(['kho-rong', 'kho-sau', 'kho-cao'].map(n => H.locator(`[data-ui="${n}"]`).inputValue())), ['1200', '350', '1000'], 'bấm mẫu: ô kích thước điền sẵn kích thước mặc định của mẫu');
     ok(/Tủ giày thấp 2/.test(await H.locator('.kmau').innerText()) && !(await H.locator('[data-act="kho-dat"]').isDisabled()) && (await H.locator('.kmc.on').count()) === 1, 'mẫu đang chọn hiện ở khung dưới, các nút vẽ mở');
@@ -281,7 +291,7 @@ async function chay() {
     await H.locator(`.pcard[data-kj="${jB}"] [data-p="khung.${jB}.kieu"]`).selectOption('kho');
     await H.locator(`.pcard[data-kj="${jB}"] [data-act="k-kho"]`).click();
     await H.locator('.knut[data-v="giay"]').click();
-    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length === 1 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
+    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length >= 1 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
     await H.locator('.kmc').first().click(); await H.locator('[data-act="kho-khung"]').click();
     const truocB = (await tam()).length;
     await H.locator(`.pcard[data-kj="${jB}"] [data-act="k-ve-kho"]`).click();
@@ -355,7 +365,7 @@ async function chay() {
       await page.waitForFunction(() => document.getElementById('mncf-host').shadowRoot.querySelector('.panel').dataset.tabon === 'kho', null, { timeout: 5000 });
       ok((await H.locator('.khochon').innerText()).includes('Đang chọn mẫu cho khung ' + tenK), '"Chọn mẫu kho…" trong ô chọn: sang thẻ Kho mẫu, đang chọn cho đúng khung đó', await H.locator('.khochon').innerText());
       await H.locator('.knut[data-v="giay"]').click();
-      await page.waitForFunction(() => { const sh = document.getElementById('mncf-host').shadowRoot; return sh.querySelectorAll('.kmc').length === 1 && /giày/.test(sh.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
+      await page.waitForFunction(() => { const sh = document.getElementById('mncf-host').shadowRoot; return sh.querySelectorAll('.kmc').length >= 1 && /giày/.test(sh.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
       await H.locator('.kmc').first().click(); await H.locator('[data-act="kho-khung"]').click();
       ok((await H.locator('.panel').getAttribute('data-tabon')) === 'phong' && await KP.isVisible() && /Tủ giày/.test(await KP.innerText()) && (await KP.locator('[data-act="kpop-ve"]').isEnabled()), 'chọn mẫu xong quay về thẻ Phòng: ô chọn vẫn mở, ghi tên mẫu, nút vẽ mở', await KP.innerText().catch(() => '(không có)'));
       ok(await trongTam() && /Vẽ vào Chenfeng/.test(await st()), '… bảng cuộn về đúng ô chọn (không phải xuống thẻ của khung), dòng trạng thái chỉ đúng nút của ô chọn', await st());
@@ -598,7 +608,7 @@ async function chay() {
     await page.waitForFunction(() => /Đã vẽ phòng/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.status').textContent), null, { timeout: 30000 });
     await H.locator('.tab[data-tab="kho"]').click();
     await H.locator('.knut[data-v="giay"]').click();
-    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length === 1 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
+    await page.waitForFunction(() => { const s = document.getElementById('mncf-host').shadowRoot; return s.querySelectorAll('.kmc').length >= 1 && /giày/.test(s.querySelector('.kmc b').textContent); }, null, { timeout: 8000 });
     await H.locator('.kmc').first().click();
     const truocD = (await tam()).length;
     await H.locator('[data-act="kho-dat"]').click();
