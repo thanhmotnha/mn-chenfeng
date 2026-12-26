@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.44.0';
+  const VERSION = '1.45.0';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -2167,6 +2167,31 @@
     cong: /弧|圆角|曲面|拱|半圆|波浪|(?<!\p{L})(?:cong|vòm|lượn|uốn|bán nguyệt|bo tròn|bo góc|lam sóng|nan sóng)(?!\p{L})/iu,
   };
   function khoTheoTen(loai, ten) { return !!RE_KHO[loai] && RE_KHO[loai].test(String(ten == null ? '' : ten).normalize('NFC')); }
+  /** (bản 1.45.0 — anh Thanh 26/12/2026: "kho mẫu phân loại chuẩn để sau còn sử dụng") LOẠI của một mẫu kho theo tên mẫu; tên không nói gì thì theo thư mục chứa (gần nhất trước).
+   *  Tên có nhiều loại ("Tủ tivi liền bàn học") → loại đứng TRƯỚC. Mỗi mẫu đúng một loại; "chi tiết cong" là nhãn phụ (khoTheoTen 'cong'), không phải loại. */
+  const LOAI_KHO = [
+    ['ao', 'Tủ áo', /tủ áo|quần áo|thay đồ|衣柜|衣帽|wardrobe/i], ['tivi', 'Tủ tivi', /ti\s?vi|(?<!\p{L})tv(?!\p{L})|电视|影视/iu], ['sach', 'Tủ sách – bàn', /sách|书柜|书架|书桌|书房|办公|bàn học|bàn làm|trang điểm|梳妆/i],
+    ['giay', 'Tủ giày – sảnh', /giày|dép|sảnh|鞋柜|玄关|鞋架/i], ['bep', 'Tủ bếp', /bếp|tủ lạnh|bát đĩa|tủ chén|橱柜|厨房|吊柜|地柜|水槽|灶台|冰箱/i], ['an', 'Tủ rượu – tủ ăn', /rượu|tủ ăn|bàn ăn|酒柜|酒格|餐边|餐桌/i],
+    ['lavabo', 'Lavabo', /lavabo|chậu rửa mặt|浴室|卫浴|洗手/i], ['bancong', 'Ban công – máy giặt', /ban công|máy giặt|阳台|洗衣机/i], ['giuong', 'Giường – tab', /giường|(?<!\p{L})t[aá]p(?!\p{L})|(?<!\p{L})tab(?!\p{L})|床|榻榻米|tatami/iu],
+    ['vach', 'Vách ốp', null], ['tukhac', 'Tủ khác (thờ, trưng bày…)', null], ['roi', 'Đồ rời', /đồ rời|sofa|沙发|茶几|bàn trà|ghế|椅/i],
+    ['nk', 'Ngăn kéo', /ngăn kéo|hộc kéo|抽屉|drawer/i], ['canh', 'Cánh – cửa', /(?<!\p{L})cánh(?!\p{L})|cửa|门板|柜门|趟门|移门|平开门|door/iu],
+    ['pk', 'Phụ kiện', null], ['khac', 'Chưa xếp loại', null]];
+  const RE_PK_DAU = /^(?:bộ |mẫu |cụm )?(?:phụ kiện|bản lề|tay nắm|tay co|ray|ke|chân|đèn|led|kho[áa]|suốt|pát|móc|rổ|giá treo|vít|nẹp|gioăng|giảm chấn)(?!\p{L})/iu;
+  const RE_PK_CUOI = /(?:五金|铰链|拉手|滑轨|导轨|脚|灯|灯带|锁|挂衣杆|衣杆|配件|拉篮)[\s\d_()（）.-]*$/;
+  function loaiMotTen(t) {
+    if (RE_PK_DAU.test(t) || RE_PK_CUOI.test(t)) return 'pk';
+    if (RE_KHO.vach.test(t) && !/^(?:tủ|kệ|táp|bàn|giường)(?!\p{L})/iu.test(t) && !/柜[\s\d]*$/.test(t)) return 'vach';
+    let ma = '', vt = Infinity;
+    for (const [k, , re] of LOAI_KHO) { if (!re) continue; const i = t.search(re); if (i >= 0 && i < vt) { vt = i; ma = k; } }
+    return ma;
+  }
+  /** ten = tên mẫu; duong = tên các thư mục chứa, từ gần tới xa. */
+  function loaiKho(ten, duong) {
+    const sach = t => String(t == null ? '' : t).normalize('NFC').trim();
+    let ma = loaiMotTen(sach(ten)); if (ma) return ma;
+    for (const d of duong || []) { const t = sach(d); ma = loaiMotTen(t) || (nhomThuMuc(t) === 'pk' ? 'pk' : ''); if (ma) return ma; }
+    return /(?<!\p{L})(?:tủ|kệ)(?!\p{L})|柜|架/iu.test(sach(ten)) ? 'tukhac' : 'khac';
+  }
   /** Mẫu kho này có phủ hậu chuẩn xưởng không: giường / vách theo tên thì không; mỏng ≤ SAU_VACH_OP thì không. */
   function khoPhuHau(ten, sau) { return !(sau <= SAU_VACH_OP) && !khoKhongHau(ten); }
   function nhomThuMuc(ten) {
@@ -7166,5 +7191,5 @@
   /** Các hộp bao mong đợi trong Chenfeng (để đối chiếu sau khi vẽ). */
   function expectedBoxes(M) { return M.parts.map(p => ({ ten: p.ten, tu: p.tu, loai: p.loai, khoan: p.khoan, box: [p.x0, p.x1, p.y0, p.y1, p.z0, p.z1] })); }
 
-  return { khoTheoTen, khoPhuHau, SAU_VACH_OP, MRB_BEP, tenMrb, coKhauHoi, coXaLien, sigSpec, DV_BEP, MAC_DINH_BEP_CU4, DOAN_MAX, SO_LE, doanBo, tuDoan, kiemDoan, duongBaoKhauDung, XA_AD, MAC_DINH_BEP_CU3, laTuAD, KE_BO_CAO, xepTay, tayTuPA, keoTay, tayKeoDuoc, tayMRB, tayDoiKieu, suaTay, chuanTay, tayMacDinh, coBo, khoaBo, TAY_DUOI, TAY_TREN, datLat, laTuLat, latO, latNhanBo, latLoi, tayNangCanh, LOAI_TAY_NANG, KL_VAN, LAT_CAO, LAT_RONG, chuanBo, tlBo, xepBep, kinhO, tuBo, daDay, keDaDay, daDayCSV, roiDay, kiemDay, keoBo, choDiem, datDay, doiDay, hopDonVi, chongDonVi, phaCapNhat, GOC_BEP, GOC_MAC_DINH, gocBep, leDuocBep, DEFAULT_BEP, MAC_DINH_BEP_CU, MAC_DINH_BEP_CU2, LO_THAP, LO_CANH_MIN, hocLo, LO_Z, LO_MAU, TAY_NAM_BEP, nangChuanBep, baoChuanBepMoi, SO_BEP, KHOA_CHUAN_BEP, LOAI_PK_BEP, LOAI_TB_BEP, MAU_BEP_DUOI, MAU_BEP_TREN, MAU_BEP_CAO, KIEU_BEP, MAU_BEP_TV, kieuBep, bepTheoKieu, canhBepTheoRong, MUC_KIEM_BEP, coTuChoTB, kiemBep, normBep, datBep, khoKhongHau, veTuAo, vachTuDong, LOAI_SP, TEN_SP, KIEU_GIUONG, DEFAULT_GIUONG, DEFAULT_VACH, DEFAULT_TAP, LUI_THANH_MAX, TAP_XA, TAP_XA_CHONG, hauCua, tapKhoaCu, tapKhoaAnh, tapVeChuan, tapBienTheCu, TAY_NAM_TAP, KIEU_TAP, TAP_RUOT, tapTheoKieu, doiKieuTap, tapTuDong, MAU_TAP, MAU_TAP_TV, MAU_TAP_CU, MAU_GIUONG, MAU_VACH, THU_VIEN, loaiSP, phuBiGiuong, MUC_KIEM_GIUONG, MUC_KIEM_VACH, VERSION, DEFAULT_SPEC, LOAI_BAN_LE, banLeCanh, vuaKhoVan, KHONG_KHOAN, KHOA_TU, nhanTu, maTuCuaGhiChu, NHOM, MAU_CHU_GIAI, MAU_TU, apMau, heSo, specDaVe, normalize, build, toChenfeng, mauCF, cutList, cutListCSV, elevationSVG, summary, expectedBoxes, bbox, cutSize, overlap, parseDot, parseTS, tsText, merge, nangCap, KIEU_HAU, vachTheoCot, dinhKhoet, keHoachGoc, lcNganKeo, tempNganKeo, laDayDayNK, dayDayNK, dayDayTS, dayCoCua, bieuThucTT, khoangMong, MUC_KIEM, phieu, kiemLienKet, kiemVaCham, kiemLoGiao, kiemLoLech, kiemMoiNoi, MUC_VE, doLoiThat, nhomMau, locMau, danhGiaMang, tomTatGoi, nhomThuMuc, hinh3D, benPhao };
+  return { LOAI_KHO, loaiKho, khoTheoTen, khoPhuHau, SAU_VACH_OP, MRB_BEP, tenMrb, coKhauHoi, coXaLien, sigSpec, DV_BEP, MAC_DINH_BEP_CU4, DOAN_MAX, SO_LE, doanBo, tuDoan, kiemDoan, duongBaoKhauDung, XA_AD, MAC_DINH_BEP_CU3, laTuAD, KE_BO_CAO, xepTay, tayTuPA, keoTay, tayKeoDuoc, tayMRB, tayDoiKieu, suaTay, chuanTay, tayMacDinh, coBo, khoaBo, TAY_DUOI, TAY_TREN, datLat, laTuLat, latO, latNhanBo, latLoi, tayNangCanh, LOAI_TAY_NANG, KL_VAN, LAT_CAO, LAT_RONG, chuanBo, tlBo, xepBep, kinhO, tuBo, daDay, keDaDay, daDayCSV, roiDay, kiemDay, keoBo, choDiem, datDay, doiDay, hopDonVi, chongDonVi, phaCapNhat, GOC_BEP, GOC_MAC_DINH, gocBep, leDuocBep, DEFAULT_BEP, MAC_DINH_BEP_CU, MAC_DINH_BEP_CU2, LO_THAP, LO_CANH_MIN, hocLo, LO_Z, LO_MAU, TAY_NAM_BEP, nangChuanBep, baoChuanBepMoi, SO_BEP, KHOA_CHUAN_BEP, LOAI_PK_BEP, LOAI_TB_BEP, MAU_BEP_DUOI, MAU_BEP_TREN, MAU_BEP_CAO, KIEU_BEP, MAU_BEP_TV, kieuBep, bepTheoKieu, canhBepTheoRong, MUC_KIEM_BEP, coTuChoTB, kiemBep, normBep, datBep, khoKhongHau, veTuAo, vachTuDong, LOAI_SP, TEN_SP, KIEU_GIUONG, DEFAULT_GIUONG, DEFAULT_VACH, DEFAULT_TAP, LUI_THANH_MAX, TAP_XA, TAP_XA_CHONG, hauCua, tapKhoaCu, tapKhoaAnh, tapVeChuan, tapBienTheCu, TAY_NAM_TAP, KIEU_TAP, TAP_RUOT, tapTheoKieu, doiKieuTap, tapTuDong, MAU_TAP, MAU_TAP_TV, MAU_TAP_CU, MAU_GIUONG, MAU_VACH, THU_VIEN, loaiSP, phuBiGiuong, MUC_KIEM_GIUONG, MUC_KIEM_VACH, VERSION, DEFAULT_SPEC, LOAI_BAN_LE, banLeCanh, vuaKhoVan, KHONG_KHOAN, KHOA_TU, nhanTu, maTuCuaGhiChu, NHOM, MAU_CHU_GIAI, MAU_TU, apMau, heSo, specDaVe, normalize, build, toChenfeng, mauCF, cutList, cutListCSV, elevationSVG, summary, expectedBoxes, bbox, cutSize, overlap, parseDot, parseTS, tsText, merge, nangCap, KIEU_HAU, vachTheoCot, dinhKhoet, keHoachGoc, lcNganKeo, tempNganKeo, laDayDayNK, dayDayNK, dayDayTS, dayCoCua, bieuThucTT, khoangMong, MUC_KIEM, phieu, kiemLienKet, kiemVaCham, kiemLoGiao, kiemLoLech, kiemMoiNoi, MUC_VE, doLoiThat, nhomMau, locMau, danhGiaMang, tomTatGoi, nhomThuMuc, hinh3D, benPhao };
 });

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Một Nhà · Vẽ tủ vào Chenfeng
 // @namespace    https://motnha.vn/
-// @version      1.44.0
+// @version      1.45.0
 // @description  Nhập thông số tủ, kéo chia đợt trên hình, đặt ngăn kéo / suốt treo → tự vẽ thùng, hậu, phào, chân, cánh, ngăn kéo, suốt treo vào Chenfeng WebCAD. Chenfeng tự khoan lỗ.
 // @match        https://cfcad.cn/*
 // @match        https://www.cfcad.cn/*
@@ -13,7 +13,7 @@
 // @updateURL    https://raw.githubusercontent.com/thanhmotnha/mn-chenfeng/main/dist/mn-chenfeng.user.js
 // @downloadURL  https://raw.githubusercontent.com/thanhmotnha/mn-chenfeng/main/dist/mn-chenfeng.user.js
 // ==/UserScript==
-/* Một Nhà · Vẽ tủ vào Chenfeng — v1.44.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
+/* Một Nhà · Vẽ tủ vào Chenfeng — v1.45.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
 ;(function(){
 /*!
  * mncf-core.js — Một Nhà · Vẽ tủ vào Chenfeng
@@ -29,7 +29,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.44.0';
+  const VERSION = '1.45.0';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -2184,6 +2184,31 @@
     cong: /弧|圆角|曲面|拱|半圆|波浪|(?<!\p{L})(?:cong|vòm|lượn|uốn|bán nguyệt|bo tròn|bo góc|lam sóng|nan sóng)(?!\p{L})/iu,
   };
   function khoTheoTen(loai, ten) { return !!RE_KHO[loai] && RE_KHO[loai].test(String(ten == null ? '' : ten).normalize('NFC')); }
+  /** (bản 1.45.0 — anh Thanh 26/12/2026: "kho mẫu phân loại chuẩn để sau còn sử dụng") LOẠI của một mẫu kho theo tên mẫu; tên không nói gì thì theo thư mục chứa (gần nhất trước).
+   *  Tên có nhiều loại ("Tủ tivi liền bàn học") → loại đứng TRƯỚC. Mỗi mẫu đúng một loại; "chi tiết cong" là nhãn phụ (khoTheoTen 'cong'), không phải loại. */
+  const LOAI_KHO = [
+    ['ao', 'Tủ áo', /tủ áo|quần áo|thay đồ|衣柜|衣帽|wardrobe/i], ['tivi', 'Tủ tivi', /ti\s?vi|(?<!\p{L})tv(?!\p{L})|电视|影视/iu], ['sach', 'Tủ sách – bàn', /sách|书柜|书架|书桌|书房|办公|bàn học|bàn làm|trang điểm|梳妆/i],
+    ['giay', 'Tủ giày – sảnh', /giày|dép|sảnh|鞋柜|玄关|鞋架/i], ['bep', 'Tủ bếp', /bếp|tủ lạnh|bát đĩa|tủ chén|橱柜|厨房|吊柜|地柜|水槽|灶台|冰箱/i], ['an', 'Tủ rượu – tủ ăn', /rượu|tủ ăn|bàn ăn|酒柜|酒格|餐边|餐桌/i],
+    ['lavabo', 'Lavabo', /lavabo|chậu rửa mặt|浴室|卫浴|洗手/i], ['bancong', 'Ban công – máy giặt', /ban công|máy giặt|阳台|洗衣机/i], ['giuong', 'Giường – tab', /giường|(?<!\p{L})t[aá]p(?!\p{L})|(?<!\p{L})tab(?!\p{L})|床|榻榻米|tatami/iu],
+    ['vach', 'Vách ốp', null], ['tukhac', 'Tủ khác (thờ, trưng bày…)', null], ['roi', 'Đồ rời', /đồ rời|sofa|沙发|茶几|bàn trà|ghế|椅/i],
+    ['nk', 'Ngăn kéo', /ngăn kéo|hộc kéo|抽屉|drawer/i], ['canh', 'Cánh – cửa', /(?<!\p{L})cánh(?!\p{L})|cửa|门板|柜门|趟门|移门|平开门|door/iu],
+    ['pk', 'Phụ kiện', null], ['khac', 'Chưa xếp loại', null]];
+  const RE_PK_DAU = /^(?:bộ |mẫu |cụm )?(?:phụ kiện|bản lề|tay nắm|tay co|ray|ke|chân|đèn|led|kho[áa]|suốt|pát|móc|rổ|giá treo|vít|nẹp|gioăng|giảm chấn)(?!\p{L})/iu;
+  const RE_PK_CUOI = /(?:五金|铰链|拉手|滑轨|导轨|脚|灯|灯带|锁|挂衣杆|衣杆|配件|拉篮)[\s\d_()（）.-]*$/;
+  function loaiMotTen(t) {
+    if (RE_PK_DAU.test(t) || RE_PK_CUOI.test(t)) return 'pk';
+    if (RE_KHO.vach.test(t) && !/^(?:tủ|kệ|táp|bàn|giường)(?!\p{L})/iu.test(t) && !/柜[\s\d]*$/.test(t)) return 'vach';
+    let ma = '', vt = Infinity;
+    for (const [k, , re] of LOAI_KHO) { if (!re) continue; const i = t.search(re); if (i >= 0 && i < vt) { vt = i; ma = k; } }
+    return ma;
+  }
+  /** ten = tên mẫu; duong = tên các thư mục chứa, từ gần tới xa. */
+  function loaiKho(ten, duong) {
+    const sach = t => String(t == null ? '' : t).normalize('NFC').trim();
+    let ma = loaiMotTen(sach(ten)); if (ma) return ma;
+    for (const d of duong || []) { const t = sach(d); ma = loaiMotTen(t) || (nhomThuMuc(t) === 'pk' ? 'pk' : ''); if (ma) return ma; }
+    return /(?<!\p{L})(?:tủ|kệ)(?!\p{L})|柜|架/iu.test(sach(ten)) ? 'tukhac' : 'khac';
+  }
   /** Mẫu kho này có phủ hậu chuẩn xưởng không: giường / vách theo tên thì không; mỏng ≤ SAU_VACH_OP thì không. */
   function khoPhuHau(ten, sau) { return !(sau <= SAU_VACH_OP) && !khoKhongHau(ten); }
   function nhomThuMuc(ten) {
@@ -7183,7 +7208,7 @@
   /** Các hộp bao mong đợi trong Chenfeng (để đối chiếu sau khi vẽ). */
   function expectedBoxes(M) { return M.parts.map(p => ({ ten: p.ten, tu: p.tu, loai: p.loai, khoan: p.khoan, box: [p.x0, p.x1, p.y0, p.y1, p.z0, p.z1] })); }
 
-  return { khoTheoTen, khoPhuHau, SAU_VACH_OP, MRB_BEP, tenMrb, coKhauHoi, coXaLien, sigSpec, DV_BEP, MAC_DINH_BEP_CU4, DOAN_MAX, SO_LE, doanBo, tuDoan, kiemDoan, duongBaoKhauDung, XA_AD, MAC_DINH_BEP_CU3, laTuAD, KE_BO_CAO, xepTay, tayTuPA, keoTay, tayKeoDuoc, tayMRB, tayDoiKieu, suaTay, chuanTay, tayMacDinh, coBo, khoaBo, TAY_DUOI, TAY_TREN, datLat, laTuLat, latO, latNhanBo, latLoi, tayNangCanh, LOAI_TAY_NANG, KL_VAN, LAT_CAO, LAT_RONG, chuanBo, tlBo, xepBep, kinhO, tuBo, daDay, keDaDay, daDayCSV, roiDay, kiemDay, keoBo, choDiem, datDay, doiDay, hopDonVi, chongDonVi, phaCapNhat, GOC_BEP, GOC_MAC_DINH, gocBep, leDuocBep, DEFAULT_BEP, MAC_DINH_BEP_CU, MAC_DINH_BEP_CU2, LO_THAP, LO_CANH_MIN, hocLo, LO_Z, LO_MAU, TAY_NAM_BEP, nangChuanBep, baoChuanBepMoi, SO_BEP, KHOA_CHUAN_BEP, LOAI_PK_BEP, LOAI_TB_BEP, MAU_BEP_DUOI, MAU_BEP_TREN, MAU_BEP_CAO, KIEU_BEP, MAU_BEP_TV, kieuBep, bepTheoKieu, canhBepTheoRong, MUC_KIEM_BEP, coTuChoTB, kiemBep, normBep, datBep, khoKhongHau, veTuAo, vachTuDong, LOAI_SP, TEN_SP, KIEU_GIUONG, DEFAULT_GIUONG, DEFAULT_VACH, DEFAULT_TAP, LUI_THANH_MAX, TAP_XA, TAP_XA_CHONG, hauCua, tapKhoaCu, tapKhoaAnh, tapVeChuan, tapBienTheCu, TAY_NAM_TAP, KIEU_TAP, TAP_RUOT, tapTheoKieu, doiKieuTap, tapTuDong, MAU_TAP, MAU_TAP_TV, MAU_TAP_CU, MAU_GIUONG, MAU_VACH, THU_VIEN, loaiSP, phuBiGiuong, MUC_KIEM_GIUONG, MUC_KIEM_VACH, VERSION, DEFAULT_SPEC, LOAI_BAN_LE, banLeCanh, vuaKhoVan, KHONG_KHOAN, KHOA_TU, nhanTu, maTuCuaGhiChu, NHOM, MAU_CHU_GIAI, MAU_TU, apMau, heSo, specDaVe, normalize, build, toChenfeng, mauCF, cutList, cutListCSV, elevationSVG, summary, expectedBoxes, bbox, cutSize, overlap, parseDot, parseTS, tsText, merge, nangCap, KIEU_HAU, vachTheoCot, dinhKhoet, keHoachGoc, lcNganKeo, tempNganKeo, laDayDayNK, dayDayNK, dayDayTS, dayCoCua, bieuThucTT, khoangMong, MUC_KIEM, phieu, kiemLienKet, kiemVaCham, kiemLoGiao, kiemLoLech, kiemMoiNoi, MUC_VE, doLoiThat, nhomMau, locMau, danhGiaMang, tomTatGoi, nhomThuMuc, hinh3D, benPhao };
+  return { LOAI_KHO, loaiKho, khoTheoTen, khoPhuHau, SAU_VACH_OP, MRB_BEP, tenMrb, coKhauHoi, coXaLien, sigSpec, DV_BEP, MAC_DINH_BEP_CU4, DOAN_MAX, SO_LE, doanBo, tuDoan, kiemDoan, duongBaoKhauDung, XA_AD, MAC_DINH_BEP_CU3, laTuAD, KE_BO_CAO, xepTay, tayTuPA, keoTay, tayKeoDuoc, tayMRB, tayDoiKieu, suaTay, chuanTay, tayMacDinh, coBo, khoaBo, TAY_DUOI, TAY_TREN, datLat, laTuLat, latO, latNhanBo, latLoi, tayNangCanh, LOAI_TAY_NANG, KL_VAN, LAT_CAO, LAT_RONG, chuanBo, tlBo, xepBep, kinhO, tuBo, daDay, keDaDay, daDayCSV, roiDay, kiemDay, keoBo, choDiem, datDay, doiDay, hopDonVi, chongDonVi, phaCapNhat, GOC_BEP, GOC_MAC_DINH, gocBep, leDuocBep, DEFAULT_BEP, MAC_DINH_BEP_CU, MAC_DINH_BEP_CU2, LO_THAP, LO_CANH_MIN, hocLo, LO_Z, LO_MAU, TAY_NAM_BEP, nangChuanBep, baoChuanBepMoi, SO_BEP, KHOA_CHUAN_BEP, LOAI_PK_BEP, LOAI_TB_BEP, MAU_BEP_DUOI, MAU_BEP_TREN, MAU_BEP_CAO, KIEU_BEP, MAU_BEP_TV, kieuBep, bepTheoKieu, canhBepTheoRong, MUC_KIEM_BEP, coTuChoTB, kiemBep, normBep, datBep, khoKhongHau, veTuAo, vachTuDong, LOAI_SP, TEN_SP, KIEU_GIUONG, DEFAULT_GIUONG, DEFAULT_VACH, DEFAULT_TAP, LUI_THANH_MAX, TAP_XA, TAP_XA_CHONG, hauCua, tapKhoaCu, tapKhoaAnh, tapVeChuan, tapBienTheCu, TAY_NAM_TAP, KIEU_TAP, TAP_RUOT, tapTheoKieu, doiKieuTap, tapTuDong, MAU_TAP, MAU_TAP_TV, MAU_TAP_CU, MAU_GIUONG, MAU_VACH, THU_VIEN, loaiSP, phuBiGiuong, MUC_KIEM_GIUONG, MUC_KIEM_VACH, VERSION, DEFAULT_SPEC, LOAI_BAN_LE, banLeCanh, vuaKhoVan, KHONG_KHOAN, KHOA_TU, nhanTu, maTuCuaGhiChu, NHOM, MAU_CHU_GIAI, MAU_TU, apMau, heSo, specDaVe, normalize, build, toChenfeng, mauCF, cutList, cutListCSV, elevationSVG, summary, expectedBoxes, bbox, cutSize, overlap, parseDot, parseTS, tsText, merge, nangCap, KIEU_HAU, vachTheoCot, dinhKhoet, keHoachGoc, lcNganKeo, tempNganKeo, laDayDayNK, dayDayNK, dayDayTS, dayCoCua, bieuThucTT, khoangMong, MUC_KIEM, phieu, kiemLienKet, kiemVaCham, kiemLoGiao, kiemLoLech, kiemMoiNoi, MUC_VE, doLoiThat, nhomMau, locMau, danhGiaMang, tomTatGoi, nhomThuMuc, hinh3D, benPhao };
 });
 
 /*!
@@ -20073,6 +20098,11 @@ footer>.kqhang{display:none}
 .kmc small{color:var(--muted);font-variant-numeric:tabular-nums}
 .ktrang{justify-content:center;font-size:12.5px;gap:10px}
 .ktrang:empty{display:none}
+.knhom .knut[data-so]::after{content:attr(data-so);margin-left:5px;opacity:.65;font-size:11px;font-weight:400}
+.kxep{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
+.kxep[hidden]{display:none}
+.kxep label{flex:1 1 150px}
+.kxep .sec{flex:1 1 180px}
 .ktrang .sec{flex:0 0 auto;min-width:44px}
 .kmau{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:12.5px;min-width:0}
 .kmau img{width:84px;height:84px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;flex:none}
@@ -20497,9 +20527,11 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
         <div class="kcon"></div>
         <div class="kluoi" aria-live="polite"></div>
         <div class="frow ktrang"></div>
+        <p class="hint tt khocat"></p>
       </fieldset>
       <fieldset><legend>Mẫu đang chọn — kích thước vẽ (mm)</legend>
         <div class="kmau"><span class="hint tt" style="margin:0">Bấm vào một mẫu ở trên.</span></div>
+        <div class="kxep" hidden></div>
         <div class="g g3"><label>Rộng<input type="text" inputmode="decimal" id="mncf-ui-khorong" data-ui="kho-rong"></label><label>Sâu (cả cánh)<input type="text" inputmode="decimal" id="mncf-ui-khosau" data-ui="kho-sau"></label><label>Cao<input type="text" inputmode="decimal" id="mncf-ui-khocao" data-ui="kho-cao"></label></div>
         <label class="kopt" title="Bật: sau khi dựng, module được đổi dày ván theo Chuẩn xưởng (tham số BH của mẫu) và chuyển hậu sang hậu mỏng phủ sau lưng thùng như nút “Chuẩn hoá mẫu kho”. Mẫu nào kết cấu lạ không chuyển được thì bảng giữ nguyên kết cấu của mẫu và báo lý do."><input type="checkbox" id="mncf-ui-khochuan" data-ui="kho-chuan" checked> <span data-ui="kho-chuan-chu">Theo chuẩn xưởng</span></label>
         <label class="kopt" title="Tên tấm của mẫu kho là tiếng Trung (左侧板, 层板…). Bật: ghi lại tên tiếng Việt cho từng tấm trong bản vẽ — bảng kê, tem nhãn đọc được."><input type="checkbox" id="mncf-ui-khoten" data-ui="kho-ten" checked> Tên tấm tiếng Việt (Hồi trái, Đợt, Cánh…)</label>
@@ -22092,7 +22124,7 @@ ${nk.loai.map((x, i) => `<div class="lkr" data-li="${i}">
     const traNutXoa = act => { for (const nb of $$(`[data-act="${act}"]`)) if (nb.dataset.tt) { nb.textContent = '✕'; nb.title = nb.dataset.tt; } };
     const conKhung = j => { const c = phong.con && phong.con[j]; return c ? phong.khung.filter(k => typeof k.tuong === 'string' && k.tuong.indexOf(c.id + '.') === 0) : []; };
     const dsMauTu = () => [['', 'Tự chọn theo bề rộng']].concat(Core.MAU_TU.map(m => [m.ma, m.ten]));
-    const theKho = k => { const m = k.kho; return `<div class="kkho">${m ? `${m.hinh ? `<img src="${esc(m.hinh)}" alt="">` : ''}<div><b>${esc(m.ten)}</b>${m.kt ? `<br><span class="hint tt" style="margin:0">kích thước mặc định ${m.kt.map(hien).join(' × ')} → vẽ theo khung</span>` : ''}</div>` : `<span class="hint tt" style="margin:0">Chưa chọn mẫu — ${coKho ? 'bấm “Chọn mẫu kho…”.' : 'mở bảng này trong Chenfeng để chọn mẫu của kho.'}</span>`}</div>`; };
+    const theKho = k => { const m = k.kho; return `<div class="kkho">${m ? `${m.hinh ? `<img src="${esc(hinhKho(m.hinh))}" alt="">` : ''}<div><b>${esc(m.ten)}</b>${m.kt ? `<br><span class="hint tt" style="margin:0">kích thước mặc định ${m.kt.map(hien).join(' × ')} → vẽ theo khung</span>` : ''}</div>` : `<span class="hint tt" style="margin:0">Chưa chọn mẫu — ${coKho ? 'bấm “Chọn mẫu kho…”.' : 'mở bảng này trong Chenfeng để chọn mẫu của kho.'}</span>`}</div>`; };
     /* Ô CHỌN CỦA KHUNG (bản 1.25.1 — anh Thanh 05/10/2026 08:21: "giao diện rối rắm khó sử dụng quá, vẽ cái nào thì hiện popup lên chọn là xong thôi"): vẽ xong / bấm vào một khung
      * thì ô này hiện NGAY DƯỚI mặt đứng — chọn đặt gì vào khung (tủ tự chia + ruột tủ, hoặc mẫu kho) rồi bấm Vẽ là xong, không phải cuộn xuống tìm thẻ của khung.
      * Nằm trong dòng chảy của trang (không phủ lên hình hay nút khác). Chỉ hiện cho khung đang chọn trên tường đang xem; ✕ / Esc / chọn thứ khác / vẽ xong thì đóng. */
@@ -22848,39 +22880,116 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
     /* ================= KHO MẪU (bản 1.19) =================
      * anh Jason 03/10/2026 20:49 / 20:52 / 23:18: chọn mẫu thư viện cho từng khu vực của vách (tivi, đầu giường…), hoặc chọn mẫu → gõ kích thước → đặt bằng chuột.
      * Thư mục + mẫu đọc từ kho của TÀI KHOẢN đang đăng nhập Chenfeng (mã nguồn không ghi sẵn mã thư mục nào); nhóm nhanh dò theo TÊN thư mục. */
-    const NHOM_KHO = [['ao', 'Tủ áo', /tủ áo|quần áo|thay đồ|衣柜|衣帽/i], ['tivi', 'Tủ tivi', /ti ?vi|电视/i], ['sach', 'Tủ sách – bàn', /sách|书柜|书桌|bàn học|bàn làm/i], ['giay', 'Tủ giày – sảnh', /giày|sảnh|鞋柜|玄关/i],
-      ['bep', 'Tủ bếp', /bếp|橱柜/i], ['an', 'Tủ rượu – tủ ăn', /rượu|tủ ăn|酒柜|餐边/i], ['lavabo', 'Lavabo', /lavabo|浴室|卫浴/i], ['bancong', 'Ban công', /ban công|阳台/i], ['giuong', 'Giường – tab', /giường|床|榻榻米|tatami/i], ['roi', 'Đồ rời', /đồ rời/i],
-      // (1.43.0) nhóm tìm CẢ KHO theo tên mẫu + tên thư mục (phần tử thứ 4 = loại của Core.khoTheoTen): vách ốp, chi tiết cong nằm rải trong nhiều thư mục
-      ['vach', 'Vách ốp', null, 'vach'], ['cong', 'Chi tiết cong', null, 'cong']];
-    const nhomTen = N => N[2] && kho.dirs.some(d => N[2].test(d.ten));
+    // (1.45.0) nhóm = LOẠI của từng mẫu, gom trên cả kho (trước đây nhóm chỉ mở MỘT thư mục có tên khớp nên mẫu để lạc thư mục thì không thấy); "Chi tiết cong" là nhãn phụ
+    const NHOM_KHO = Core.LOAI_KHO.map(L => [L[0], L[1], L[2]]); NHOM_KHO.splice(NHOM_KHO.findIndex(N => N[0] === 'vach') + 1, 0, ['cong', 'Chi tiết cong', null]);
+    const nhomTen = N => !!N[2] && kho.dirs.some(d => Core.loaiKho(d.ten) === N[0]);
+    // anh xếp lại loại: ghi trong máy này, KHÔNG đụng thư mục trên Chenfeng. m = theo mã mẫu, d = theo mã thư mục (cả thư mục con)
+    const KHOA_LOAI = 'mncf.kho.loai';
+    const loaiRieng = (() => { let o = null; try { o = JSON.parse(root.localStorage.getItem(KHOA_LOAI)); } catch (e) { /* hỏng: xếp tự động */ } const la = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); return { m: la(o && o.m), d: la(o && o.d) }; })();
+    const luuLoai = () => { try { root.localStorage.setItem(KHOA_LOAI, JSON.stringify(loaiRieng)); } catch (e) { /* hết chỗ: chỉ giữ tới khi F5 */ } };
+    const coLoai = ma => Core.LOAI_KHO.some(L => L[0] === ma), tenLoai = ma => (NHOM_KHO.find(N => N[0] === ma) || ['', ''])[1];
+    const chaDir = id => { const a = []; let d = kho.dirs && kho.dirs.find(x => x.id === id); while (d && a.length < 10) { a.push(d); const c = d.cha; d = c ? kho.dirs.find(x => x.id === c) : null; } return a; };
+    const loaiMauKho = (m, a) => { if (coLoai(loaiRieng.m[m.id])) return loaiRieng.m[m.id]; const cd = a || chaDir(m.dir), r = cd.find(d => coLoai(loaiRieng.d[d.id])); return r ? loaiRieng.d[r.id] : Core.loaiKho(m.ten, cd.map(d => d.ten)); };
+    /** Gom kho đã đọc theo loại: { mã loại: [mẫu] }. Mẫu để ở hai thư mục chỉ tính một lần. */
+    function gomKho() {
+      const g = {}, co = new Set();
+      for (const d of kho.dirs || []) {
+        const o = kho.nho.get(d.id); if (!o || !o.mau.length) continue;
+        const a = chaDir(d.id), cong = Core.khoTheoTen('cong', d.ten);
+        for (const m of o.mau) {
+          if (co.has(m.id)) continue; co.add(m.id);
+          const x = Object.assign({}, m, { dir: d.id, thu_muc: d.ten }), k = loaiMauKho(x, a); (g[k] = g[k] || []).push(x);
+          if (cong || Core.khoTheoTen('cong', m.ten)) (g.cong = g.cong || []).push(x);
+        }
+      }
+      return g;
+    }
+    const docDu = () => (kho.dirs || []).every(d => kho.nho.has(d.id));
     const MOI_TRANG = 12;
-    const kho = { dirs: null, dangDirs: false, loiDirs: '', dir: '', nhom: '', tim: '', trang: 1, tat: null, cho: false, lan: 0, loi: '', chon: null, choKhung: -1, caKho: '', tien: '', sotThuMuc: 0, nho: new Map(), dem: new Map(), dangDem: false };
+    const kho = { dirs: null, dangDirs: false, loiDirs: '', dir: '', nhom: '', tim: '', trang: 1, tat: null, cho: false, lan: 0, loi: '', chon: null, choKhung: -1, caKho: '', tien: '', keo: '', sotKeo: 0, loiCay: false, daCat: false, sotThuMuc: 0, nho: new Map(), dem: new Map(), dangDem: false };
     const boDau = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-    // TOÀN BỘ mẫu của một thư mục: đọc một lần rồi nhớ. Tìm theo tên + chia trang làm ngay trong bảng — máy chủ Chenfeng lọc tên kiểu "trúng một từ là được"
-    // (đo 04/10/2026: gõ "Tủ giày 10" trả về mọi mẫu có chữ "Tủ") nên không dùng bộ lọc của máy chủ.
+    /* CẤT KHO TRONG MÁY (bản 1.45.0 — anh Thanh 26/12/2026: "kéo hết kho mẫu về … chứ chọn nó bị chậm"): trước đây chỉ nhớ trong bộ nhớ trang, F5 là hỏi lại máy chủ từng thư mục.
+     * Nay cây thư mục + danh sách mẫu + ảnh nhỏ nằm trong IndexedDB `mncf_kho` của trình duyệt: mở thẻ là bày ngay bản đã cất, rồi mới hỏi máy chủ ngầm và thay bản mới.
+     * Vẫn chỉ ĐỌC kho của tài khoản. Khoá theo mã thư mục của Chenfeng nên hai tài khoản không lẫn mẫu; cây đổi (đổi tài khoản) thì bỏ các thư mục không còn.
+     * KHÔNG cất nội dung mẫu (CAD-moduleDetail): lúc vẽ Chenfeng luôn tự tải bản mới nhất. */
+    const khoCat = (() => {
+      let dbp = null;
+      const mo = () => dbp || (dbp = new Promise((res, rej) => { try { const q = root.indexedDB.open('mncf_kho', 1); q.onupgradeneeded = () => { q.result.createObjectStore('dl'); q.result.createObjectStore('hinh'); }; q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => rej(q.error || new Error('không mở được')); } catch (e) { rej(e); } }));
+      const tx = (kho, mode, fn) => mo().then(db => new Promise((res, rej) => { const t = db.transaction(kho, mode), q = fn(t.objectStore(kho)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
+      const im = p => p.catch(() => undefined);      // trình duyệt chặn / hết chỗ: bảng chạy như cũ, chỉ không nhớ được qua F5
+      return {
+        tat: kho => im(Promise.all([tx(kho, 'readonly', st => st.getAllKeys()), tx(kho, 'readonly', st => st.getAll())]).then(([k, v]) => k.map((x, i) => [x, v[i]]))),
+        ghi: (kho, k, v) => im(tx(kho, 'readwrite', st => st.put(v, k))),
+        xoa: (kho, ks) => im(ks.length ? tx(kho, 'readwrite', st => { for (const k of ks) st.delete(k); }) : Promise.resolve()),
+      };
+    })();
+    const KHO_CU = 5 * 60e3, KHO_HAN = 12 * 3600e3;      // mở lại thư mục sau 5 phút thì đọc ngầm bản mới; thư mục không mở thì 12 giờ kéo lại một lần
+    const khoHinh = new Map();      // địa chỉ ảnh của Chenfeng → ảnh đã cất trong máy
+    const hinhKho = u => khoHinh.get(u) || u;
+    const khoDangDoc = new Map();
+    /** Đọc TOÀN BỘ mẫu của một thư mục từ máy chủ rồi cất. Tìm theo tên + chia trang làm ngay trong bảng — máy chủ Chenfeng lọc tên kiểu "trúng một từ là được"
+     *  (đo 04/10/2026: gõ "Tủ giày 10" trả về mọi mẫu có chữ "Tủ") nên không dùng bộ lọc của máy chủ. */
+    function docMoi(id) {
+      if (khoDangDoc.has(id)) return khoDangDoc.get(id);
+      const p = (async () => {
+        let mau = [];
+        for (let tr = 1; tr <= 30; tr++) { const r = await Drv.khoMau(id, { trang: tr, moi_trang: 100 }); mau = mau.concat(r.mau); if (!r.mau.length || mau.length >= r.tong) break; }
+        for (const m of mau) m.dir = id;
+        const o = { mau, luc: Date.now() }; kho.nho.set(id, o); kho.dem.set(id, mau.length); khoCat.ghi('dl', 'dir:' + id, o); return o;
+      })().finally(() => khoDangDoc.delete(id));
+      khoDangDoc.set(id, p); return p;
+    }
     async function docDir(id) {
-      if (kho.nho.has(id)) return kho.nho.get(id);
-      let mau = [];
-      for (let tr = 1; tr <= 6; tr++) { const r = await Drv.khoMau(id, { trang: tr, moi_trang: 100 }); mau = mau.concat(r.mau); if (!r.mau.length || mau.length >= r.tong) break; }
-      const o = { mau }; kho.nho.set(id, o); kho.dem.set(id, mau.length); return o;
+      const co = kho.nho.get(id); if (!co) return docMoi(id);
+      if (Date.now() - co.luc > KHO_CU) docMoi(id).then(o => { if (kho.tat === co) { kho.tat = o; veLuoi(); } }, () => { /* máy chủ chậm: cứ dùng bản đã cất */ });
+      return co;
     }
     const locKho = () => { const all = kho.tat ? kho.tat.mau : [], tu = boDau(kho.tim).split(/\s+/).filter(Boolean); return tu.length ? all.filter(m => { const t = boDau(m.ten); return tu.every(x => t.includes(x)); }) : all; };
     // (bản 1.29.1 — anh Thanh: "những cái chưa có mẫu thì bỏ đi") thư mục KHÔNG có mẫu (và không thư mục con nào có) thì ẩn khỏi ô Thư mục + hàng thư mục con (`dirCoMau` — `coMau` là cờ thẻ Màu);
-    // số mẫu đếm ngầm sau khi có cây (khoDem — CAD-moduleList 1 mẫu / trang, chỉ ĐỌC); chưa đếm xong thì còn hiện; thư mục đang mở luôn hiện
+    // số mẫu đếm ngầm sau khi có cây (khoKeo, chỉ ĐỌC); chưa đếm xong thì còn hiện; thư mục đang mở luôn hiện
     const dirCoMau = (d, n) => { if (!d) return false; if (d.id === kho.dir) return true; const c = kho.dem.get(d.id); if (c === undefined || c > 0) return true; return (n || 0) < 10 && (kho.dirs || []).some(x => x.cha === d.id && dirCoMau(x, (n || 0) + 1)); };
     const dirCon = id => (kho.dirs || []).filter(d => d.cha === id && dirCoMau(d));
-    async function khoDem() {
+    /** Kéo cả kho về máy: từng thư mục một (chỉ ĐỌC), rồi tới ảnh nhỏ. het = đọc lại cả thư mục còn mới (nút Cập nhật). */
+    async function khoKeo(het) {
       if (!kho.dirs || kho.dangDem || !Drv || typeof Drv.khoMau !== 'function') return;
-      kho.dangDem = true; const dirs = kho.dirs;
+      kho.dangDem = true; const dirs = kho.dirs; let i = 0, sot = 0;
       try {
         for (const d of dirs) {
           if (kho.dirs !== dirs) return;      // đã đọc lại cây
-          if (kho.dem.has(d.id)) continue;
-          try { const r = await Drv.khoMau(d.id, { trang: 1, moi_trang: 1 }); if (kho.dirs !== dirs) return; kho.dem.set(d.id, +r.tong || 0); } catch (e) { /* không đếm được: giữ thư mục */ }
+          i++; const co = kho.nho.get(d.id);
+          if (co && !het && Date.now() - co.luc < KHO_HAN) continue;
+          kho.keo = `Đang cất kho mẫu vào máy… ${i} / ${dirs.length} thư mục`; veCat();
+          try { const o = await docMoi(d.id); if (co && kho.tat === co) { kho.tat = o; veLuoi(); } } catch (e) { sot++; }
           await new Promise(r => setTimeout(r, 150));      // lần lượt, thưa — kho có hàng chục thư mục, máy chủ Chenfeng hay rớt gói
         }
-      } finally { kho.dangDem = false; }
-      if (kho.dirs === dirs && panel.dataset.tabon === 'kho') renderKho();      // một lần vẽ lại duy nhất khi đếm xong (đang chọn ở ô Thư mục thì ô không bị đóng giữa chừng)
+        kho.sotKeo = sot; kho.keo = 'Đang cất ảnh mẫu…';
+        if (kho.dirs === dirs && kho.caKho && !kho.cho) kho.tat = { mau: gomKho()[kho.nhom] || [] };
+        if (kho.dirs === dirs && panel.dataset.tabon === 'kho') renderKho();      // một lần vẽ lại duy nhất khi kéo xong (đang chọn ở ô Thư mục thì ô không bị đóng giữa chừng)
+        await khoKeoHinh(dirs, sot);
+      } finally { kho.dangDem = false; kho.keo = ''; veCat(); if (kho.dirs && kho.dirs !== dirs) khoKeo(); }
+    }
+    async function khoKeoHinh(dirs, sot) {
+      const can = new Set(); for (const o of kho.nho.values()) for (const m of o.mau) if (m.hinh) can.add(m.hinh);
+      if (!sot) khoCat.xoa('hinh', [...khoHinh.keys()].filter(u => !can.has(u)));
+      const ds = [...can].filter(u => !khoHinh.has(u)); let k = 0, hong = 0;
+      const tho = async () => {
+        while (k < ds.length && hong < 5 && kho.dirs === dirs) {      // 5 ảnh hỏng liền = máy chủ ảnh không cho đọc → thôi, ảnh vẫn hiện thẳng từ Chenfeng như cũ
+          const u = ds[k++];
+          try { const r = await root.fetch(u, { mode: 'cors', credentials: 'omit' }), b = r.ok ? await r.blob() : null; if (!b || !/^image\//.test(b.type) || b.size > 500e3) throw new Error('ảnh'); khoHinh.set(u, URL.createObjectURL(b)); await khoCat.ghi('hinh', u, b); hong = 0; } catch (e) { hong++; }
+          if (k % 20 === 0) { kho.keo = `Đang cất ảnh mẫu… ${k} / ${ds.length}`; veCat(); }
+        }
+      };
+      await Promise.all([tho(), tho(), tho()]);
+    }
+    function veCat() {
+      const el = $('.khocat'); if (!el) return;
+      const ds = [...kho.nho.values()]; let h = '';
+      if (kho.keo) h = esc(kho.keo);
+      else if (ds.length) {
+        const cu = new Date(Math.min(...ds.map(o => o.luc))), so = n => String(n).padStart(2, '0');
+        h = `Đã cất ${ds.reduce((n, o) => n + o.mau.length, 0)} mẫu trong máy (${so(cu.getHours())}:${so(cu.getMinutes())} ${so(cu.getDate())}/${so(cu.getMonth() + 1)})${kho.sotKeo ? ` · ${kho.sotKeo} thư mục chưa đọc được` : ''}${kho.loiCay ? ' · máy chủ Chenfeng chưa trả lời, đang dùng bản đã cất' : ''} <button class="knut" data-act="kho-cap" title="Đọc lại cả kho từ Chenfeng">Cập nhật</button>`;
+      }
+      if (el.innerHTML !== h) el.innerHTML = h;
     }
     const oKT = () => ['kho-rong', 'kho-sau', 'kho-cao'].map(n => $(`[data-ui="${n}"]`));
     const datKTKho = kt => { const o = oKT(); if (o[0]) kt.forEach((v, i) => { o[i].value = fmt(v); }); };
@@ -22904,14 +23013,21 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       if (!ds.length && kho.caKho) { el.innerHTML = `<p class="hint tt">${tatCa.length ? `Không có mẫu nào tên chứa “${esc(kho.tim)}” trong ${tatCa.length} mẫu tìm được.` : 'Không mẫu nào trong kho của tài khoản có tên thuộc nhóm này — mở thư mục rồi tìm bằng mắt, hoặc thêm mẫu vào kho Chenfeng.'}${sot}</p>`; tr.innerHTML = ''; return; }
       if (!ds.length) { el.innerHTML = `<p class="hint tt">${tatCa.length ? `Không có mẫu nào tên chứa “${esc(kho.tim)}” trong thư mục này (${tatCa.length} mẫu).` : dirCon(kho.dir).length ? 'Thư mục này không có mẫu trực tiếp — chọn một thư mục con ở trên.' : 'Thư mục này chưa có mẫu.'}</p>`; tr.innerHTML = ''; return; }
       const soTrang = Math.max(1, Math.ceil(ds.length / MOI_TRANG)); kho.trang = clamp(kho.trang, 1, soTrang);
-      el.innerHTML = ds.slice((kho.trang - 1) * MOI_TRANG, kho.trang * MOI_TRANG).map(m => `<button class="kmc${kho.chon && kho.chon.id === m.id ? ' on' : ''}" data-act="kho-chon" data-v="${m.id}" title="${esc(m.ten)}${m.thu_muc ? ' · thư mục ' + esc(m.thu_muc) : ''}${m.kt ? ' — mặc định ' + m.kt.map(hien).join(' × ') : ''}">${m.hinh ? `<img src="${esc(m.hinh)}" alt="">` : ''}<b>${esc(m.ten)}</b>${m.kt ? `<small>${m.kt.map(hien).join(' × ')}</small>` : ''}</button>`).join('');
+      el.innerHTML = ds.slice((kho.trang - 1) * MOI_TRANG, kho.trang * MOI_TRANG).map(m => `<button class="kmc${kho.chon && kho.chon.id === m.id ? ' on' : ''}" data-act="kho-chon" data-v="${m.id}" title="${esc(m.ten)}${m.thu_muc ? ' · thư mục ' + esc(m.thu_muc) : ''}${m.kt ? ' — mặc định ' + m.kt.map(hien).join(' × ') : ''}">${m.hinh ? `<img src="${esc(hinhKho(m.hinh))}" alt="">` : ''}<b>${esc(m.ten)}</b>${m.kt ? `<small>${m.kt.map(hien).join(' × ')}</small>` : ''}</button>`).join('');
       tr.innerHTML = soTrang > 1 ? `<button class="sec" data-act="kho-trang" data-v="-1"${kho.trang <= 1 ? ' disabled' : ''} aria-label="Trang trước">◂</button><span>Trang ${kho.trang} / ${soTrang} · ${ds.length} mẫu</span><button class="sec" data-act="kho-trang" data-v="1"${kho.trang >= soTrang ? ' disabled' : ''} aria-label="Trang sau">▸</button>` : `<span>${ds.length} mẫu</span>`;
       if (sot) tr.insertAdjacentHTML('beforeend', `<span>${sot}</span>`);
+    }
+    function veXep(m) {
+      const el = $('.kxep'); if (!el) return;
+      const d = m && m.dir && kho.dirs ? kho.dirs.find(x => x.id === m.dir) : null; el.hidden = !d; if (!d) { el.innerHTML = ''; return; }
+      const nay = loaiMauKho(m), tu = !coLoai(loaiRieng.m[m.id]) && !chaDir(m.dir).some(x => coLoai(loaiRieng.d[x.id]));
+      el.innerHTML = `<label>Loại${tu ? ' (tự xếp)' : ''}<select data-ui="kho-loai">${Core.LOAI_KHO.map(L => `<option value="${L[0]}"${L[0] === nay ? ' selected' : ''}>${esc(L[1])}</option>`).join('')}${tu ? '' : '<option value="">↺ Để bảng tự xếp</option>'}</select></label><button class="sec" data-act="kho-xep-dir" title="Mọi mẫu trong thư mục “${esc(d.ten)}” vào cùng loại này. Chỉ đổi trong bảng, không đổi thư mục trên Chenfeng.">Cả thư mục “${esc(d.ten)}” vào loại này</button>`;
     }
     function veChon() {
       const el = $('.kmau'); if (!el) return;
       const m = kho.chon, K = khungDangChon();
-      el.innerHTML = m ? `${m.hinh ? `<img src="${esc(m.hinh)}" alt="">` : ''}<div><b>${esc(m.ten)}</b>${m.kt ? `<br>Kích thước mặc định của mẫu: ${m.kt.map(hien).join(' × ')} (rộng × sâu × cao)` : ''}</div>` : '<span class="hint tt" style="margin:0">Bấm vào một mẫu ở trên.</span>';
+      el.innerHTML = m ? `${m.hinh ? `<img src="${esc(hinhKho(m.hinh))}" alt="">` : ''}<div><b>${esc(m.ten)}</b>${m.kt ? `<br>Kích thước mặc định của mẫu: ${m.kt.map(hien).join(' × ')} (rộng × sâu × cao)` : ''}</div>` : '<span class="hint tt" style="margin:0">Bấm vào một mẫu ở trên.</span>';
+      veXep(m);
       const chu = $('[data-ui="kho-chuan-chu"]'); if (chu) chu.textContent = `Theo chuẩn xưởng: ván ${hien(spec.van.t)}${spec.hau.kieu === 'phu' ? ` · hậu ${hien(spec.hau.t || Core.DEFAULT_SPEC.hau.t)} li phủ sau` : ''}`;
       const bk = $('[data-act="kho-khung"]'), bd = $('[data-act="kho-dat"]'), bv = $('[data-act="kho-ve"]'), ban = $('.khochon');
       if (bk) { bk.hidden = !K; bk.disabled = !m || busy; if (K) bk.textContent = `Dùng mẫu này cho khung ${K.ten}`; }
@@ -22923,7 +23039,8 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       if (!coKho) return;
       const nh = $('.knhom'), selDir = $('[data-ui="kho-dir"]'), con = $('.kcon');
       if (!kho.dirs) { nh.innerHTML = ''; selDir.innerHTML = '<option value="">—</option>'; con.innerHTML = ''; veLuoi(); veChon(); return; }
-      nh.innerHTML = NHOM_KHO.filter(N => N[3] ? kho.dirs.length : nhomTen(N)).map(N => `<button class="knut${kho.nhom === N[0] ? ' on' : ''}" data-act="kho-nhom" data-v="${N[0]}">${esc(N[1])}</button>`).join('');
+      const gom = gomKho(), du = docDu();      // chưa đọc hết kho: nhóm có thư mục khớp tên cũng hiện (chưa biết có mẫu không)
+      nh.innerHTML = NHOM_KHO.filter(N => gom[N[0]] || N[0] === kho.nhom || (!du && nhomTen(N))).map(N => `<button class="knut${kho.nhom === N[0] ? ' on' : ''}" data-act="kho-nhom" data-v="${N[0]}"${gom[N[0]] ? ` data-so="${gom[N[0]].length}"` : ''}>${esc(N[1])}</button>`).join('');
       const sau = d => { let n = 0; while (d && d.cha && n < 10) { n++; const c = d.cha; d = kho.dirs.find(x => x.id === c); } return n; };
       // (bản 1.29.1) chia Tủ / Phụ kiện / Khác theo TÊN (Core.nhomThuMuc) — kho của tài khoản bày lẫn hai loại. Tên mình không nói lên gì ("Khác", "Blum") thì theo thư mục chứa; giữ thứ tự cây.
       const nhomCua = d => { let n = 0; while (d && n < 10) { const k = Core.nhomThuMuc(d.ten); if (k !== 'khac') return k; if (!d.cha) break; n++; d = kho.dirs.find(x => x.id === d.cha); } return 'khac'; };
@@ -22931,7 +23048,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       selDir.innerHTML = (kho.caKho ? '<option value="" selected>Cả kho</option>' : '') + [['tu', 'Tủ'], ['pk', 'Phụ kiện'], ['khac', 'Khác']].map(([k, ten]) => { const ds = kho.dirs.filter(d => nhomCua(d) === k && dirCoMau(d)); return ds.length ? `<optgroup label="${ten}">${ds.map(opt).join('')}</optgroup>` : ''; }).join('');
       const cs = kho.caKho ? [] : dirCon(kho.dir), cha = (kho.dirs.find(d => d.id === kho.dir) || {}).cha;
       con.innerHTML = (cha ? `<button class="knut" data-act="kho-dir" data-v="${esc(cha)}" title="Lên thư mục chứa">↑ lên</button>` : '') + cs.map(d => `<button class="knut" data-act="kho-dir" data-v="${esc(d.id)}">${esc(d.ten)} ›</button>`).join('');
-      veLuoi(); veChon();
+      veLuoi(); veChon(); veCat();
     }
     async function khoTai() {      // đọc mẫu của thư mục đang chọn (lần đầu; các lần sau lấy trong trí nhớ)
       if (!kho.dirs || !kho.dir) return;
@@ -22942,51 +23059,62 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       kho.cho = false; kho.tat = r; kho.loi = loi;
       veLuoi();
     }
-    async function khoNhom(ma) {      // nhóm nhanh: thư mục đầu tiên CÓ MẪU trong các thư mục tên khớp nhóm (kho hay có thư mục trùng tên mà rỗng)
+    /** Bấm một nhóm: mọi mẫu của loại đó trong CẢ KHO. Kho đã cất thì ra ngay; chưa thì đọc từng thư mục (thư mục trùng tên loại trước), ra tới đâu bày tới đó. */
+    async function khoNhom(ma) {
       const N = NHOM_KHO.find(x => x[0] === ma); if (!N || !kho.dirs) return;
-      if (N[3]) return khoCaKho(N);
-      kho.caKho = ''; kho.nhom = ma; kho.tim = ''; kho.trang = 1; const tim = $('[data-ui="kho-tim"]'); if (tim) tim.value = '';
-      const ung = kho.dirs.filter(d => N[2].test(d.ten));
-      const lan = ++kho.lan; kho.cho = true; kho.loi = ''; kho.tat = null; renderKho();
-      let chon = null, ds = null, loi = '';
-      for (const d of ung) {
-        try { const r = await docDir(d.id); if (lan !== kho.lan) return; if (r.mau.length) { chon = d; ds = r; break; } }
-        catch (e) { loi = String(e && e.message || e); break; }
-      }
-      if (lan !== kho.lan) return;
-      kho.cho = false; kho.loi = loi;
-      if (chon) { kho.dir = chon.id; kho.tat = ds; } else if (!loi) { kho.tat = { mau: [] }; if (ung[0]) kho.dir = ung[0].id; }
-      renderKho();
-    }
-    /** (1.43.0) Tìm cả kho: đọc lần lượt từng thư mục (chỉ ĐỌC, nhớ lại như docDir), lấy mẫu có tên mẫu hoặc tên thư mục thuộc nhóm. Thư mục lỗi thì bỏ qua và nói số. */
-    async function khoCaKho(N) {
-      const lan = ++kho.lan, tim = $('[data-ui="kho-tim"]'); if (tim) tim.value = '';
-      Object.assign(kho, { nhom: N[0], caKho: N[3], dir: '', tim: '', trang: 1, cho: true, loi: '', tat: null, sotThuMuc: 0, tien: `Đang tìm ${N[1].toLowerCase()} trong cả kho…` });
-      renderKho();
-      const co = new Map(), dirs = kho.dirs; let i = 0, sot = 0;
-      for (const d of dirs) {
-        i++;
-        if (kho.dem.get(d.id) === 0) continue;
-        const coSan = kho.nho.has(d.id);
-        try {
-          const r = await docDir(d.id), caDir = Core.khoTheoTen(N[3], d.ten);
-          for (const m of r.mau) if (!co.has(m.id) && (caDir || Core.khoTheoTen(N[3], m.ten))) co.set(m.id, Object.assign({ thu_muc: d.ten }, m));
-        } catch (e) { sot++; }
+      const lan = ++kho.lan, tim = $('[data-ui="kho-tim"]'), dirs = kho.dirs; if (tim) tim.value = '';
+      Object.assign(kho, { nhom: ma, caKho: ma, dir: '', tim: '', trang: 1, loi: '', sotThuMuc: 0, tien: `Đang tìm ${N[1].toLowerCase()} trong cả kho…` });
+      const bay = xong => { const mau = gomKho()[ma] || []; kho.tat = { mau }; kho.cho = !xong && !mau.length; };
+      const can = dirs.filter(d => !kho.nho.has(d.id)).sort((a, b) => (Core.loaiKho(b.ten) === ma) - (Core.loaiKho(a.ten) === ma));
+      bay(!can.length); renderKho();
+      let i = 0, sot = 0;
+      for (const d of can) {
+        i++; const coSan = kho.nho.has(d.id);      // khoKeo chạy ngầm có thể đã đọc xong
+        if (!coSan) try { await docMoi(d.id); } catch (e) { sot++; }
         if (lan !== kho.lan || kho.dirs !== dirs) return;
-        kho.tien = `Đang tìm ${N[1].toLowerCase()} trong cả kho… ${i} / ${dirs.length} thư mục, ${co.size} mẫu`; veLuoi();
-        if (!coSan) { await new Promise(q => setTimeout(q, 150)); if (lan !== kho.lan || kho.dirs !== dirs) return; }      // thưa như khoDem — máy chủ Chenfeng hay rớt gói
+        kho.tien = `Đang tìm ${N[1].toLowerCase()} trong cả kho… ${i} / ${can.length} thư mục`; bay(false); veLuoi();
+        if (!coSan) { await new Promise(q => setTimeout(q, 150)); if (lan !== kho.lan || kho.dirs !== dirs) return; }      // thưa như khoKeo — máy chủ Chenfeng hay rớt gói
       }
-      kho.cho = false; kho.tien = ''; kho.sotThuMuc = sot; kho.tat = { mau: [...co.values()] };
-      renderKho();
+      if (!can.length) return;
+      kho.tien = ''; kho.sotThuMuc = sot; bay(true); renderKho();
     }
-    async function khoNap() {      // lần đầu mở thẻ: đọc cây thư mục kho của tài khoản
-      if (!coKho || kho.dirs || kho.dangDirs) return;
-      kho.dangDirs = true; kho.loiDirs = ''; renderKho();
-      try { kho.dirs = await Drv.templateDirs(); } catch (e) { kho.loiDirs = String(e && e.message || e); kho.dirs = null; }
-      kho.dangDirs = false;
+    /** Anh xếp lại loại của mẫu đang chọn (hoặc cả thư mục chứa nó). ma = '' → trả về xếp tự động. */
+    function khoXep(ma, caDir) {
+      const m = kho.chon; if (!m || (ma && !coLoai(ma))) return;
+      const o = caDir ? loaiRieng.d : loaiRieng.m, k = caDir ? m.dir : m.id; if (k == null || k === '') return;
+      if (caDir) for (const x of (kho.nho.get(m.dir) || { mau: [] }).mau) delete loaiRieng.m[x.id];      // xếp cả thư mục thì bỏ các mẫu lẻ đã xếp trong đó
+      if (ma) o[k] = ma; else delete o[k];
+      luuLoai();
+      if (kho.caKho && !kho.cho) kho.tat = { mau: gomKho()[kho.nhom] || [] };
+      renderKho();
+      const d = kho.dirs.find(x => x.id === m.dir);
+      setStatus(`${caDir ? `Cả thư mục “${d ? d.ten : ''}”` : `“${m.ten}”`} đã xếp vào nhóm ${tenLoai(loaiMauKho(m))}. Chỉ đổi trong bảng này, thư mục trên Chenfeng giữ nguyên.`);
+    }
+    async function khoNap(het) {      // mở thẻ: bày bản đã cất trong máy trước, rồi đọc cây thư mục của tài khoản
+      if (!coKho || kho.dangDirs || (kho.dirs && !het && !kho.loiCay)) return;
+      kho.dangDirs = true; kho.loiDirs = ''; if (!kho.dirs) renderKho();
+      if (!kho.daCat) {
+        kho.daCat = true;
+        const [dl, hinh] = await Promise.all([khoCat.tat('dl'), khoCat.tat('hinh')]);
+        for (const [u, b] of hinh || []) try { khoHinh.set(u, URL.createObjectURL(b)); } catch (e) { /* ảnh hỏng: dùng ảnh của Chenfeng */ }
+        let cay = null;
+        for (const [k, v] of dl || []) { if (k === 'cay') cay = v; else if (v && Array.isArray(v.mau)) { const id = k.slice(4); kho.nho.set(id, v); kho.dem.set(id, v.mau.length); } }
+        if (Array.isArray(cay) && cay.length) { kho.dirs = cay; khoMoDau(); }
+      }
+      let moi = null; try { moi = await Drv.templateDirs(); } catch (e) { if (!kho.dirs) kho.loiDirs = String(e && e.message || e); }
+      kho.dangDirs = false; kho.loiCay = !moi;
+      if (moi && JSON.stringify(moi) !== JSON.stringify(kho.dirs)) {
+        const dau = !kho.dirs, co = new Set(moi.map(d => d.id)), bo = [...kho.nho.keys()].filter(id => !co.has(id));
+        kho.dirs = moi; khoCat.ghi('dl', 'cay', moi);
+        for (const id of bo) { kho.nho.delete(id); kho.dem.delete(id); } khoCat.xoa('dl', bo.map(id => 'dir:' + id));
+        if (bo.length && !(gomKho()[kho.nhom] || []).length) kho.nhom = '';      // đổi tài khoản: nhóm đang mở có thể không còn mẫu nào
+        if (dau || kho.caKho || (kho.dir && !co.has(kho.dir))) khoMoDau(); else renderKho();
+      }
       if (!kho.dirs) return renderKho();
-      khoDem();      // đếm ngầm, không chờ
-      const nhomDau = kho.nhom || (NHOM_KHO.find(nhomTen) || [])[0];
+      if (moi) khoKeo(het); else veCat();      // kéo ngầm, không chờ
+    }
+    function khoMoDau() {
+      const nhomDau = kho.nhom || ((docDu() ? (g => NHOM_KHO.find(N => g[N[0]]))(gomKho()) : NHOM_KHO.find(nhomTen)) || [])[0];
       if (nhomDau) return khoNhom(nhomDau);
       kho.dir = kho.dirs.length ? kho.dirs[0].id : ''; renderKho(); return khoTai();
     }
@@ -23654,6 +23782,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       else if (t.dataset.p) { if (t.tagName === 'SELECT') phongInput(t); else if (/\.ten$/.test(t.dataset.p)) { phongStore.save(); renderPhong(); } }
       else if (t.dataset.kp === 'mau') { if (kpop >= 0 && phong.khung[kpop]) { setP(phong, `khung.${kpop}.mau`, t.value); phongStore.save(); renderPhong(); } }
       else if (t.dataset.cs) suaSoCC(t);
+      else if (t.dataset.ui === 'kho-loai') return khoXep(t.value, false);
       else if (t.dataset.ui === 'kho-dir') { if (t.value) return khoDoiDir(t.value); }
       else if (t.dataset.ui === 'vl-nhom') { vl.loc = t.value; veDS(); }
       else if (t.dataset.ed === 'z') applyZ(t);
@@ -23911,6 +24040,8 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       if (act === 'kho-dir') return khoDoiDir(b.dataset.v);
       if (act === 'kho-chon') return khoChon(+b.dataset.v);
       if (act === 'kho-trang') { kho.trang = Math.max(1, kho.trang + (+b.dataset.v || 0)); return veLuoi(); }
+      if (act === 'kho-cap') return khoNap(true);
+      if (act === 'kho-xep-dir') { const t = $('[data-ui="kho-loai"]'); return khoXep(t ? t.value : '', true); }
       if (act === 'kho-lai') { if (!kho.dirs) return khoNap(); if (kho.caKho) return khoNhom(kho.nhom); kho.nho.delete(kho.dir); return khoTai(); }
       if (act === 'kho-thoi') { kho.choKhung = -1; veChon(); switchTab('phong'); return; }
       if (act === 'kho-khung') return khoDung();

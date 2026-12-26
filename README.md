@@ -104,6 +104,14 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
 
+## Kho mẫu cất sẵn trong máy, phân loại từng mẫu (bản 1.45.0)
+
+- Mỗi mẫu được xếp vào **một loại** theo tên (Tủ áo, Tủ tivi, Tủ giày, Bếp, Vách ốp, Cánh, Phụ kiện…), gom trên cả kho; số bên cạnh nút là số mẫu. Mẫu tên không rõ nằm ở **Chưa xếp loại**.
+- Xếp sai thì bấm mẫu → đổi ở ô **Loại**, hoặc bấm **Cả thư mục … vào loại này**. Bảng nhớ trong máy đó; thư mục trên Chenfeng giữ nguyên.
+- Lần đầu mở thẻ **Kho mẫu**, bảng kéo ngầm cả kho (tên, kích thước, ảnh nhỏ) về trình duyệt. Từ đó F5 xong bấm nhóm nào ra ngay nhóm đó, máy chủ Chenfeng chậm hay đứt vẫn xem được.
+- Bảng tự đọc lại mẫu mới ở phía sau; cần ngay thì bấm **Cập nhật** ở cuối thẻ.
+- Lúc **vẽ** mẫu, Chenfeng vẫn tải nội dung mẫu từ máy chủ của họ, để luôn đúng bản mới nhất. Bản cất nằm riêng ở từng máy, không gửi đi đâu.
+
 ## Vách ốp, chi tiết cong từ kho Chenfeng (bản 1.43.0)
 
 - Thẻ **Kho mẫu** có thêm nút **Vách ốp** (vách tivi, đầu giường, ốp tường) và **Chi tiết cong**: bảng tìm khắp các thư mục theo tên, tiếng Việt lẫn tiếng Trung. Gõ thêm ở ô *Tìm theo tên* để lọc tiếp ("tivi", "đầu giường").

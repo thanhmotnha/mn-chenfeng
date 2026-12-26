@@ -156,24 +156,41 @@ async function chay() {
     eq(await H.locator('.tab').allTextContents(), ['Tủ', 'Phòng', 'Kho mẫu', 'Phối vách', 'Kết quả', '⚙', 'Màu', 'Chuẩn xưởng', 'Hướng dẫn', 'Đo mạng'], 'trong Chenfeng có thẻ “Kho mẫu” (và thẻ “Màu” từ bản 1.21)');
     goiAPI.length = 0;
     await H.locator('.tab[data-tab="kho"]').click();
-    await page.waitForFunction(() => /chưa có mẫu/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.kluoi').textContent), null, { timeout: 8000 });
-    eq(await H.locator('.knhom .knut').allTextContents(), ['Tủ áo', 'Tủ tivi', 'Tủ giày – sảnh', 'Vách ốp', 'Chi tiết cong'], 'nhóm nhanh: nhóm có thư mục khớp tên + hai nhóm tìm cả kho (1.43.0)');
+    await page.waitForFunction(() => /Không mẫu nào trong kho/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.kluoi').textContent), null, { timeout: 8000 });
+    eq(await H.locator('.knhom .knut').allTextContents(), ['Tủ áo', 'Tủ tivi', 'Tủ giày – sảnh', 'Vách ốp'], 'đọc hết kho: chỉ còn nhóm CÓ mẫu (và nhóm đang mở), xếp theo từng mẫu (1.45.0)');
     // nhóm đầu (Tủ áo) được mở sẵn — ở kho giả thư mục đó rỗng → báo; bấm Tủ tivi: bỏ qua thư mục trùng tên mà rỗng
-    ok((await H.locator('.knut.on').textContent()) === 'Tủ áo' && (await H.locator('[data-ui="kho-dir"]').inputValue()) === '33', 'mở thẻ lần đầu: đọc cây thư mục, mở sẵn nhóm đầu tiên', await H.locator('[data-ui="kho-dir"]').inputValue());
+    ok((await H.locator('.knut.on').textContent()) === 'Tủ áo' && (await H.locator('[data-ui="kho-dir"]').inputValue()) === '', 'mở thẻ lần đầu: đọc cây thư mục, mở sẵn nhóm đầu tiên', await H.locator('[data-ui="kho-dir"]').inputValue());
     // (bản 1.29.1 — anh Thanh 07/10/2026: "thư mục phụ kiện và tủ lẫn nhau khó sắp xếp"; "những cái chưa có mẫu thì bỏ đi"): ô Thư mục chia nhóm Tủ / Phụ kiện / Khác theo TÊN,
     // và sau khi đếm ngầm (1 lần CAD-moduleList 1 mẫu / trang cho mỗi thư mục — chỉ ĐỌC) thì thư mục không có mẫu (cả cây con) biến mất: "Tủ tivi" rỗng (21) đi, "Kho Chenfeng (store)" / "Shop mẫu" ở lại vì con có mẫu
-    await page.waitForFunction(() => { const r = document.getElementById('mncf-host').shadowRoot; return !r.querySelector('[data-ui="kho-dir"] option[value="21"]') && r.querySelectorAll('[data-ui="kho-dir"] option').length > 0; }, null, { timeout: 8000 });
+    await page.waitForFunction(() => { const r = document.getElementById('mncf-host').shadowRoot; return !r.querySelector('[data-ui="kho-dir"] option[value="21"]') && r.querySelectorAll('[data-ui="kho-dir"] option').length > 1; }, null, { timeout: 8000 });
     eq(await page.evaluate(() => [...document.getElementById('mncf-host').shadowRoot.querySelectorAll('[data-ui="kho-dir"] optgroup')].map(g => g.label + ':' + [...g.children].map(o => o.textContent.trim() + '=' + o.value).join('|'))),
-      ['Tủ:Tủ tivi=31|Tủ giày - sảnh=32|Tủ áo - phòng thay đồ=33', 'Khác:Kho Chenfeng (store)=20|Shop mẫu=30'],
-      'ô Thư mục: nhóm Tủ / Khác (thư mục gốc của kho), thứ tự cây giữ nguyên; thư mục rỗng "抽屉" (11) và "Tủ tivi" (21) đã ẩn; "Tủ áo" (33) rỗng nhưng đang mở nên còn');
-    { const dem = goiAPI.filter(g => g[0] === '/CAD-moduleList' && g[1].page_count === 1);
-      ok(dem.length === 6 && new Set(dem.map(g => g[1].dir_id)).size === 6 && !dem.some(g => g[1].dir_id === '33') && goiAPI.every(g => g[0] === '/CAD-dirQuery' || g[0] === '/CAD-moduleList'), 'đếm ngầm: mỗi thư mục chưa đọc đúng 1 lần hỏi 1 mẫu (thư mục đã đọc thì không hỏi lại); vẫn chỉ lệnh ĐỌC', dem.map(g => g[1].dir_id)); }
+      ['Tủ:Tủ tivi=31|Tủ giày - sảnh=32', 'Khác:Kho Chenfeng (store)=20|Shop mẫu=30'],
+      'ô Thư mục: nhóm Tủ / Khác (thư mục gốc của kho), thứ tự cây giữ nguyên; thư mục rỗng "抽屉" (11), "Tủ tivi" (21), "Tủ áo" (33) đã ẩn');
+    { const dem = goiAPI.filter(g => g[0] === '/CAD-moduleList');
+      ok(dem.length === 7 && new Set(dem.map(g => g[1].dir_id)).size === 7 && goiAPI.every(g => g[0] === '/CAD-dirQuery' || g[0] === '/CAD-moduleList'), 'kéo cả kho: mỗi thư mục đúng 1 lần đọc, không hỏi trùng; vẫn chỉ lệnh ĐỌC', dem.map(g => g[1].dir_id)); }
+    const catXong = () => page.waitForFunction(() => /^Đã cất/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.khocat').textContent), null, { timeout: 15000 });
+    await catXong(); ok(/Đã cất 15 mẫu trong máy/.test(await H.locator('.khocat').innerText()), '(1.45.0) báo số mẫu đã cất trong máy', await H.locator('.khocat').innerText());
     await H.locator('.knut[data-v="tivi"]').click();
-    await page.waitForFunction(() => document.getElementById('mncf-host').shadowRoot.querySelectorAll('.kmc').length === 12, null, { timeout: 8000 });
-    ok((await H.locator('.knut.on').textContent()) === 'Tủ tivi' && (await H.locator('[data-ui="kho-dir"]').inputValue()) === '31', 'nhóm Tủ tivi: bỏ qua thư mục “Tủ tivi” rỗng, mở thư mục có mẫu', await H.locator('[data-ui="kho-dir"]').inputValue());
-    ok(/Trang 1 \/ 2 · 14 mẫu/.test(await H.locator('.ktrang').innerText()) && (await H.locator('.kmc b').first().textContent()) === 'Tủ tivi 1' && (await H.locator('.kmc small').first().textContent()) === '2800 × 350 × 2400', 'lưới mẫu: 12 mẫu / trang, có tên + kích thước mặc định, có phân trang', await H.locator('.ktrang').innerText());
-    ok(await H.locator('.kmc img').first().evaluate(i => i.complete && i.naturalWidth > 0 && /\/CAD\/logos\/aa\/9001\.jpg$/.test(i.src)), 'ảnh nhỏ của mẫu tải được');
+    await page.waitForFunction(() => /13 mẫu/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.ktrang').textContent), null, { timeout: 8000 });
+    ok((await H.locator('.knut.on').textContent()) === 'Tủ tivi' && (await H.locator('.knut.on').getAttribute('data-so')) === '13', 'nhóm Tủ tivi: 13 mẫu, “Vách nền sofa” nằm cùng thư mục nhưng thuộc Vách ốp');
     ok(await H.locator('[data-act="kho-dat"]').isDisabled() && await H.locator('[data-act="kho-ve"]').isDisabled() && !(await H.locator('[data-act="kho-khung"]').isVisible()), 'chưa chọn mẫu: các nút vẽ còn khoá');
+    // xếp lại loại bằng tay
+    await H.locator('.kmc').first().click();
+    ok((await H.locator('[data-ui="kho-loai"]').inputValue()) === 'tivi' && /tự xếp/.test(await H.locator('.kxep label').innerText()), 'mẫu đang chọn: có ô Loại, ghi là bảng tự xếp');
+    await H.locator('[data-ui="kho-loai"]').selectOption('sach');
+    ok((await H.locator('.knut[data-v="tivi"]').getAttribute('data-so')) === '12' && (await H.locator('.knut[data-v="sach"]').getAttribute('data-so')) === '1' && /đã xếp vào nhóm Tủ sách – bàn/.test(await st()), 'đổi loại một mẫu: chuyển nhóm ngay', await st());
+    await H.locator('[data-act="kho-xep-dir"]').click();
+    ok((await H.locator('.knut[data-v="sach"]').getAttribute('data-so')) === '14' && (await page.evaluate(() => localStorage.getItem('mncf.kho.loai'))) === '{"m":{},"d":{"31":"sach"}}', 'xếp cả thư mục: 14 mẫu vào một nhóm, nhớ trong máy', await page.evaluate(() => localStorage.getItem('mncf.kho.loai')));
+    await H.locator('.knut[data-v="sach"]').click(); await H.locator('.kmc').first().click();
+    await H.locator('[data-ui="kho-loai"]').selectOption('tivi'); await H.locator('[data-ui="kho-loai"]').selectOption('');
+    ok((await H.locator('[data-ui="kho-loai"]').inputValue()) === 'sach', 'bỏ xếp riêng của mẫu: theo loại của thư mục đã xếp');
+    await H.locator('[data-ui="kho-loai"]').evaluate(e => { e.value = ''; }); await H.locator('[data-act="kho-xep-dir"]').click();
+    ok((await H.locator('.knut[data-v="tivi"]').getAttribute('data-so')) === '13' && (await page.evaluate(() => localStorage.getItem('mncf.kho.loai'))) === '{"m":{},"d":{}}', 'trả thư mục về tự xếp: như lúc đầu');
+    await H.locator('[data-ui="kho-dir"]').selectOption('31');
+    await page.waitForFunction(() => document.getElementById('mncf-host').shadowRoot.querySelectorAll('.kmc').length === 12, null, { timeout: 8000 });
+    ok((await H.locator('.knut.on').count()) === 0 && (await H.locator('[data-ui="kho-dir"]').inputValue()) === '31', 'ô Thư mục: mở đúng thư mục, bỏ chọn nhóm', await H.locator('[data-ui="kho-dir"]').inputValue());
+    ok(/Trang 1 \/ 2 · 14 mẫu/.test(await H.locator('.ktrang').innerText()) && (await H.locator('.kmc b').first().textContent()) === 'Tủ tivi 1' && (await H.locator('.kmc small').first().textContent()) === '2800 × 350 × 2400', 'lưới mẫu: 12 mẫu / trang, có tên + kích thước mặc định, có phân trang', await H.locator('.ktrang').innerText());
+    ok(await H.locator('.kmc img').first().evaluate(i => i.complete && i.naturalWidth > 0 && (/\/CAD\/logos\/aa\/9001\.jpg$/.test(i.src) || /^blob:/.test(i.src))), 'ảnh nhỏ của mẫu tải được');
     await H.locator('[data-act="kho-trang"][data-v="1"]').click();
     await page.waitForFunction(() => document.getElementById('mncf-host').shadowRoot.querySelectorAll('.kmc').length === 2, null, { timeout: 8000 });
     ok(/Trang 2 \/ 2/.test(await H.locator('.ktrang').innerText()) && await H.locator('[data-act="kho-trang"][data-v="1"]').isDisabled(), 'sang trang 2: còn 2 mẫu, nút trang sau khoá');
@@ -189,6 +206,8 @@ async function chay() {
     ok(true, 'tìm không ra: báo rõ');
     // (1.43.0) nhóm tìm CẢ KHO: mẫu nằm ở nhiều thư mục, nhận theo tên mẫu; thư mục lỗi thì bỏ qua + nói số
     MAU[32].push(mau(9301, 'Vách đầu giường bo cong 2', 2800, 60, 1200), mau(9302, '电视背景墙 圆弧', 3600, 60, 2700), mau(9303, 'Tủ ban công', 900, 400, 2000));
+    await H.locator('[data-act="kho-cap"]').click(); await page.waitForFunction(() => /Đã cất 18 mẫu/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.khocat').textContent), null, { timeout: 15000 });
+    ok(true, '(1.45.0) nút Cập nhật: đọc lại kho, thấy 3 mẫu vừa thêm');
     const coLuoi = n => page.waitForFunction(k => { const r = document.getElementById('mncf-host').shadowRoot; return !/Đang/.test(r.querySelector('.kluoi').textContent) && r.querySelectorAll('.kmc').length === k; }, n, { timeout: 15000 });
     await H.locator('.knut[data-v="vach"]').click(); await coLuoi(3);
     eq(await H.locator('.kmc b').allTextContents(), ['Vách nền sofa 1', 'Vách đầu giường bo cong 2', '电视背景墙 圆弧'], 'Vách ốp: gom từ hai thư mục, không lẫn tủ');
@@ -667,8 +686,58 @@ async function trangDocLap(browser) {
   await ctx.close();
 }
 
+/* (1.45.0) KHO CẤT TRONG MÁY: F5 thì bày ngay bản đã cất, kể cả khi máy chủ Chenfeng treo / đổi tài khoản */
+async function khoCat() {
+  console.log('— Kho mẫu cất trong máy');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mncf-khocat-'));
+  const ctx = await chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, viewport: { width: 1500, height: 900 }, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  const A = { kieu: 'thuong', anh: 0, cay: null };
+  try {
+    await ctx.route('https://api.cfcad.cn/**', async r => {
+      const p = new URL(r.request().url()).pathname;
+      if (p.startsWith('/CAD/logos/')) A.anh++;
+      if (A.kieu === 'treo') return;      // máy chủ không trả lời
+      if (A.kieu === 'loi') return r.abort();
+      if (A.cay && p === '/CAD-dirQuery') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://cfcad.cn', 'access-control-allow-credentials': 'true' }, body: JSON.stringify({ err_code: 0, err_msg: '', dirs: A.cay }) });
+      return phucVuAPI(r);
+    });
+    await require('./kho-gia.js')(ctx);
+    await ctx.route('https://cfcad.cn/**', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: MOCK }));
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
+    const H = page.locator('#mncf-host');
+    const mo = async () => { await page.goto('https://cfcad.cn/'); await page.waitForFunction(() => window.MNCF && window.MNCF.app, null, { timeout: 15000 }); await H.locator('.launch').click(); await H.locator('.tab[data-tab="kho"]').click(); };
+    const choCat = re => page.waitForFunction(t => new RegExp(t).test(document.getElementById('mncf-host').shadowRoot.querySelector('.khocat').textContent), re, { timeout: 15000 });
+    const luoi = n => page.waitForFunction(k => document.getElementById('mncf-host').shadowRoot.querySelectorAll('.kmc').length === k, n, { timeout: 8000 });
+    const tong = Object.values(MAU).reduce((n, d) => n + d.length, 0);
+    await mo(); await choCat('^Đã cất ' + tong + ' mẫu');
+    // F5, máy chủ treo
+    A.kieu = 'treo'; A.anh = 0; await mo();
+    await H.locator('.knut[data-v="tivi"]').click(); await luoi(12);
+    ok(await H.locator('.kmc img').first().evaluate(i => i.decode().then(() => i.naturalWidth > 0 && /^blob:/.test(i.src))) && A.anh === 0, 'F5 + máy chủ treo: mẫu và ảnh hiện ngay từ bản cất, không tải ảnh nào', A.anh);
+    await H.locator('.knut[data-v="vach"]').click(); await luoi(3);
+    ok(true, '… nhóm tìm cả kho cũng chạy trên bản cất');
+    // máy chủ lỗi: nói rõ, vẫn dùng được
+    A.kieu = 'loi'; await mo(); await choCat('đang dùng bản đã cất');
+    ok((await H.locator('.knhom .knut').count()) === 5, 'máy chủ không trả lời: vẫn đủ nhóm, có dòng báo đang dùng bản cất');
+    // F5 khi còn mới: chỉ hỏi cây thư mục
+    A.kieu = 'thuong'; goiAPI.length = 0; await mo(); await choCat('^Đã cất'); await page.waitForTimeout(500);
+    eq(goiAPI.map(g => g[0]), ['/CAD-dirQuery'], 'F5 khi bản cất còn mới: chỉ hỏi cây thư mục, không đọc lại từng thư mục');
+    // thư mục cất quá 5 phút: bày bản cũ ngay rồi tự thay bằng bản mới
+    await page.evaluate(() => new Promise(x => { const q = indexedDB.open('mncf_kho', 1); q.onsuccess = () => { const s = q.result.transaction('dl', 'readwrite').objectStore('dl'), g = s.get('dir:31'); g.onsuccess = () => { g.result.luc -= 6 * 60e3; s.put(g.result, 'dir:31').onsuccess = () => { q.result.close(); x(); }; }; }; }));
+    MAU[31].unshift(mau(9999, 'Mẫu mới thêm', 1000, 350, 500)); await mo(); await H.locator('[data-ui="kho-dir"]').selectOption('31');
+    await page.waitForFunction(() => document.getElementById('mncf-host').shadowRoot.querySelector('.kmc b').textContent === 'Mẫu mới thêm', null, { timeout: 8000 });
+    ok(true, 'mẫu thêm trên Chenfeng: mở thư mục cũ quá 5 phút thì tự hiện mẫu mới');
+    // đổi tài khoản: cây khác hẳn
+    A.cay = [{ dir_id: '77', dir_name: 'Tủ áo nhà khác', childs: [] }]; MAU[77] = [mau(7701, 'Tủ áo 77', 1800, 600, 2700)]; await mo(); await choCat('^Đã cất 1 mẫu'); await luoi(1);
+    eq(await H.locator('.kmc b').allTextContents(), ['Tủ áo 77'], 'đổi tài khoản: bỏ hết mẫu của tài khoản cũ');
+    eq(await page.evaluate(() => new Promise(x => { const q = indexedDB.open('mncf_kho', 1); q.onsuccess = () => { const g = q.result.transaction('dl').objectStore('dl').getAllKeys(); g.onsuccess = () => { q.result.close(); x(g.result); }; }; })), ['cay', 'dir:77'], '… và xoá khỏi máy');
+    ok(errs.length === 0, 'không có lỗi JS', errs);
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   await chay();
+  await khoCat();
   const browser = await chromium.launch();
   try { await trangDocLap(browser); } finally { await browser.close(); }
   console.log(`\nkho.test: ${pass} đạt, ${fail} hỏng`);
