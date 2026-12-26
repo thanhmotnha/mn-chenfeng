@@ -59,7 +59,7 @@ const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, { c
     eq([r.ok, r.gd, r.errors, r.goc], [true, 'xong', [], true], 'vẽ xong bằng lệnh gốc, không lỗi');
     eq([r.lenh, r.buoc], ['LE2 VE1 TO2 BE1 LA1 TO2 BE1 LA1 LA1 DO2 DO2', [11, 11]], 'đúng thứ tự: hồi → vách → từng khoang (nóc đáy → hậu → đợt) → cánh sau cùng; mỗi lệnh ra đúng số tấm');
     eq([r.khop[0] === r.khop[1], r.thieu, r.va_cham, r.hau_lo, r.thua, r.lc, r.nk], [true, [], [], 0, 0, true, { tong: 0, so: 0, lui: [] }], 'mọi tấm thiết kế có tấm thật đúng hộp, đúng tên; hậu không lỗ; cấu hình hộp thoại của người dùng không lọt vào tấm nào và được trả lại nguyên');
-    eq([r.module && r.module.slice(0, 2), r.nhap, r.chua.length > 0], [[true, 1], [[7, 0, 'ok']], true], 'phào + chân (7 tấm rời) nhập một lệnh rồi gom với thùng lệnh gốc thành một module');
+    eq([r.module && r.module.slice(0, 2), r.nhap, r.chua.length > 0], [[true, 1], [[8, 0, 'ok']], true], 'phào + chân (8 tấm rời) nhập một lệnh rồi gom với thùng lệnh gốc thành một module');
     let ht = await page.evaluate(() => window.__thu.hoanTac());
     eq([ht.ok, ht.con], [true, 0], '"Hoàn tác lần vẽ này": bản vẽ sạch trở lại');
 

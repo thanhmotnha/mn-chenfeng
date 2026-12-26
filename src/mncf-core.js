@@ -12,7 +12,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.45.0';
+  const VERSION = '1.46.0';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -59,7 +59,9 @@
       ten_van: '', vat_lieu: '', mau: '',      // tên ván / vật liệu / màu của tấm hậu ghi vào Chenfeng (bỏ trống = như ván thùng)
     },
     phao: { trai: 50, phai: 50, tren: 50, phu_tro: 80, noi: 'moi_vach' },   // 0 = không có phào phía đó; phu_tro = bề rộng thanh phụ trợ sau phào
-    chan: { cao: 100 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
+    // kieu (bản 1.46): 'lot' = xà chân LỌT giữa hai hồi từng khoang, lùi `lui` tính từ mép trước hồi (anh Thanh 26/12/2026: "chân lùi 1 thân ván thôi k lùi sâu vậy");
+    //   'phu' = cách cũ: một tấm phủ mặt trước, ngang mặt cánh. Tủ bếp / táp có xà riêng (len_lui / lui_chan); nóc đáy phủ hồi giữ chân trước áp vào khung đế.
+    chan: { cao: 100, kieu: 'lot', lui: 17.5 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
     than: { cao_duoi: 2150 },  // cao thân dưới tính từ sàn; 0 = một thân. (1.36.4 — anh Thanh 16/10/2026, ảnh tủ 3000 × 2800: thân dưới 2150 + thân trên 600; trước 2200)
     // Tách thùng theo bề ngang (anh Jason 03/10/2026: "khổ ván 2 m thường sẽ tách thùng, thùng bé thì kẹp khung chung"):
     //   thùng nào rộng quá rong_max thì tách thành các thùng riêng, mỗi thùng có 2 hồi của nó (chỗ tách = 2 hồi áp lưng);
@@ -305,6 +307,9 @@
     for (const k of ['ten_van', 'vat_lieu', 'mau']) s.hau[k] = String(s.hau[k] === undefined || s.hau[k] === null ? '' : s.hau[k]);
     for (const k of ['trai', 'phai', 'tren', 'phu_tro']) s.phao[k] = Math.max(0, num(s.phao[k], 0));
     s.chan.cao = Math.max(0, num(s.chan.cao, 0));
+    // chỉ tủ thường có hai ô này: bếp / táp / giường / vách bỏ đi, để dấu nhận dạng (sigSpec) của món đã vẽ không đổi
+    if (s.loai_sp && s.loai_sp !== 'tu') { delete s.chan.kieu; delete s.chan.lui; }
+    else { s.chan.kieu = s.chan.kieu === 'phu' ? 'phu' : 'lot'; s.chan.lui = Math.min(200, Math.max(0, num(s.chan.lui, DEFAULT_SPEC.chan.lui))); }
     s.than.cao_duoi = Math.max(0, num(s.than.cao_duoi, 0));
     s.thung = s.thung && typeof s.thung === 'object' ? s.thung : {};
     s.thung.rong_max = Math.max(0, num(s.thung.rong_max, DEFAULT_SPEC.thung.rong_max));
@@ -1107,6 +1112,9 @@
       // (bản 1.34.1) táp: XÀ ĐẾ lùi `lui_chan` (≥ dày xà) kẹp giữa 2 tấm đứng của từng khoang, đỡ dưới đáy — hồi xuống sàn, mặt trước chỉ thấy cạnh hồi + mặt ngăn kéo (ảnh mẫu)
       const lui = Math.max(TP.lui_chan, tc);
       for (let i = 0; i < n; i++) P({ loai: 'CHAN', ten: 'Xà đế', than: lower.code, tu: lower.tu, type: 2, x0: bayX(i), x1: rn(bayX(i) + widths[i]), y0: rn(lui - tc), y1: rn(lui), z0: lower.z0, z1: rn(lower.z0 + chan), big: 1, lines: 1, khoang: i, ...GIAU_LO, ghi_bep: `xà đế lùi ${g(lui)} giữa hai hồi (hồi xuống sàn)` });
+    } else if (chan > 0 && s.chan.kieu === 'lot' && !phuHoi) {
+      const lui = s.chan.lui;
+      for (let i = 0; i < n; i++) P({ loai: 'CHAN', ten: NM.chan, than: lower.code, tu: lower.tu, type: 2, x0: bayX(i), x1: rn(bayX(i) + widths[i]), y0: rn(lui), y1: rn(lui + tc), z0: 0, z1: chan, big: 1, lines: 1, khoang: i, ...GIAU_LO });
     } else if (chan > 0) {
       for (let k = 0; k < J.length - 1; k++)
         P({ loai: 'CHAN', ten: NM.chan, than: lower.code, tu: lower.tu, type: 2, x0: J[k], x1: J[k + 1], y0: -tc, y1: 0, z0: 0, z1: chan, big: 1, lines: 1, ...GIAU_LO, ...(phuHoi ? { khoan: KHONG_KHOAN, vit_de: true } : {}) });      // (bản 1.31) phủ hồi: chân trước áp mặt vào đế trước — bắt vít từ sau, không khoan cam
@@ -3286,6 +3294,14 @@
         doi.push(`Xà chân trước đã đổi sang mặc định mới: cao ${DEFAULT_SPEC.chan.cao} (bản cũ: 50) — đáy tủ nâng lên theo, cao độ đợt giữ nguyên. Muốn 80 hay số khác: Chuẩn xưởng → Chân.`);
       }
     }
+    if (isFinite(v) && v < soBan('1.46.0')) {
+      // Trước 1.46 chân trước là một tấm phủ ngang mặt cánh. Anh Thanh chốt 26/12/2026: chân lọt giữa hai hồi, lùi 1 thân ván.
+      const c = spec.chan && typeof spec.chan === 'object' ? spec.chan : null;
+      if (c && c.kieu === undefined && DEFAULT_SPEC.chan.kieu === 'lot' && Number(c.cao) > 0 && (spec.loai_sp === undefined || spec.loai_sp === 'tu')) {
+        spec.chan = Object.assign({}, c, { kieu: DEFAULT_SPEC.chan.kieu, lui: DEFAULT_SPEC.chan.lui });
+        doi.push(`Chân tủ đổi sang chuẩn mới: lọt giữa hai hồi, lùi ${g(DEFAULT_SPEC.chan.lui)} (bản cũ: một tấm phủ mặt trước). Muốn đổi lại: Chuẩn xưởng → Chân.`);
+      }
+    }
     if (isFinite(v) && v < soBan('1.29.2')) {
       // Bản 1.29.2 (anh Thanh 08/10/2026: "các phần hậu chỉ có 6,5 mm thôi, không có 6 hay 5"): hậu mỏng của xưởng là ván 6,5. Chỉ đổi khi số đang lưu đúng bằng mặc định cũ (phủ 6, soi rãnh 5) — người dùng gõ số khác thì giữ.
       const h = spec.hau && typeof spec.hau === 'object' ? spec.hau : null;
@@ -3415,6 +3431,8 @@
     if (!(isFinite(v) && v >= soBan('1.36.2')) && o.tap && typeof o.tap === 'object' && o.tap.hau_ranh === undefined) o.tap.hau_ranh = 0;
     // (1.36.3) táp vẽ trước 1.36.3: giữa hai mặt trùm khe tay nắm là thanh NẰM (không phải xà đứng) — ghi 0 để dựng lại đúng tấm như lúc vẽ
     if (!(isFinite(v) && v >= soBan('1.36.3')) && o.tap && typeof o.tap === 'object' && o.tap.xa_dung === undefined) o.tap.xa_dung = 0;
+    // (1.46.0) tủ vẽ trước 1.46: chân trước là một tấm phủ ngang mặt cánh — thiếu khoá thì normalize điền chân lọt → Sửa báo oan, Cập nhật dời chân lặng lẽ
+    if (!(isFinite(v) && v >= soBan('1.46.0')) && (!o.loai_sp || o.loai_sp === 'tu') && !(o.chan && typeof o.chan === 'object' && o.chan.kieu !== undefined)) o.chan = Object.assign({}, o.chan && typeof o.chan === 'object' ? o.chan : {}, { kieu: 'phu' });
     if (isFinite(v) && v < soBan('1.33.1')) danhDauChuanCu(o);      // (bản vá 1.33.1) tủ bếp vẽ ở 1.33.0: số của tủ giữ nguyên, chỉ đánh dấu chuẩn cũ (không truyền sang mẫu sau)
     // (1.37.3) tủ trên vẽ trước 1.37.3: thanh treo áp trước hậu (kết cấu cũ) — thiếu khoá thì normBep điền âm dương → Sửa báo oan, Cập nhật đổi kết cấu lặng lẽ
     if (!(isFinite(v) && v >= soBan('1.37.3'))) treoCu(o);

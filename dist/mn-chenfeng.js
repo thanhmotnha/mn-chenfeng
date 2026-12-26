@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ tủ vào Chenfeng — v1.45.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
+/* Một Nhà · Vẽ tủ vào Chenfeng — v1.46.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
 ;(function(){
 /*!
  * mncf-core.js — Một Nhà · Vẽ tủ vào Chenfeng
@@ -14,7 +14,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.45.0';
+  const VERSION = '1.46.0';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -61,7 +61,9 @@
       ten_van: '', vat_lieu: '', mau: '',      // tên ván / vật liệu / màu của tấm hậu ghi vào Chenfeng (bỏ trống = như ván thùng)
     },
     phao: { trai: 50, phai: 50, tren: 50, phu_tro: 80, noi: 'moi_vach' },   // 0 = không có phào phía đó; phu_tro = bề rộng thanh phụ trợ sau phào
-    chan: { cao: 100 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
+    // kieu (bản 1.46): 'lot' = xà chân LỌT giữa hai hồi từng khoang, lùi `lui` tính từ mép trước hồi (anh Thanh 26/12/2026: "chân lùi 1 thân ván thôi k lùi sâu vậy");
+    //   'phu' = cách cũ: một tấm phủ mặt trước, ngang mặt cánh. Tủ bếp / táp có xà riêng (len_lui / lui_chan); nóc đáy phủ hồi giữ chân trước áp vào khung đế.
+    chan: { cao: 100, kieu: 'lot', lui: 17.5 },        // cao chân = cao xà chân trước (phào dưới); 0 = không chân. Anh Jason 02/10/2026: mặc định 100 (hoặc 80), không phải 50
     than: { cao_duoi: 2150 },  // cao thân dưới tính từ sàn; 0 = một thân. (1.36.4 — anh Thanh 16/10/2026, ảnh tủ 3000 × 2800: thân dưới 2150 + thân trên 600; trước 2200)
     // Tách thùng theo bề ngang (anh Jason 03/10/2026: "khổ ván 2 m thường sẽ tách thùng, thùng bé thì kẹp khung chung"):
     //   thùng nào rộng quá rong_max thì tách thành các thùng riêng, mỗi thùng có 2 hồi của nó (chỗ tách = 2 hồi áp lưng);
@@ -307,6 +309,9 @@
     for (const k of ['ten_van', 'vat_lieu', 'mau']) s.hau[k] = String(s.hau[k] === undefined || s.hau[k] === null ? '' : s.hau[k]);
     for (const k of ['trai', 'phai', 'tren', 'phu_tro']) s.phao[k] = Math.max(0, num(s.phao[k], 0));
     s.chan.cao = Math.max(0, num(s.chan.cao, 0));
+    // chỉ tủ thường có hai ô này: bếp / táp / giường / vách bỏ đi, để dấu nhận dạng (sigSpec) của món đã vẽ không đổi
+    if (s.loai_sp && s.loai_sp !== 'tu') { delete s.chan.kieu; delete s.chan.lui; }
+    else { s.chan.kieu = s.chan.kieu === 'phu' ? 'phu' : 'lot'; s.chan.lui = Math.min(200, Math.max(0, num(s.chan.lui, DEFAULT_SPEC.chan.lui))); }
     s.than.cao_duoi = Math.max(0, num(s.than.cao_duoi, 0));
     s.thung = s.thung && typeof s.thung === 'object' ? s.thung : {};
     s.thung.rong_max = Math.max(0, num(s.thung.rong_max, DEFAULT_SPEC.thung.rong_max));
@@ -1109,6 +1114,9 @@
       // (bản 1.34.1) táp: XÀ ĐẾ lùi `lui_chan` (≥ dày xà) kẹp giữa 2 tấm đứng của từng khoang, đỡ dưới đáy — hồi xuống sàn, mặt trước chỉ thấy cạnh hồi + mặt ngăn kéo (ảnh mẫu)
       const lui = Math.max(TP.lui_chan, tc);
       for (let i = 0; i < n; i++) P({ loai: 'CHAN', ten: 'Xà đế', than: lower.code, tu: lower.tu, type: 2, x0: bayX(i), x1: rn(bayX(i) + widths[i]), y0: rn(lui - tc), y1: rn(lui), z0: lower.z0, z1: rn(lower.z0 + chan), big: 1, lines: 1, khoang: i, ...GIAU_LO, ghi_bep: `xà đế lùi ${g(lui)} giữa hai hồi (hồi xuống sàn)` });
+    } else if (chan > 0 && s.chan.kieu === 'lot' && !phuHoi) {
+      const lui = s.chan.lui;
+      for (let i = 0; i < n; i++) P({ loai: 'CHAN', ten: NM.chan, than: lower.code, tu: lower.tu, type: 2, x0: bayX(i), x1: rn(bayX(i) + widths[i]), y0: rn(lui), y1: rn(lui + tc), z0: 0, z1: chan, big: 1, lines: 1, khoang: i, ...GIAU_LO });
     } else if (chan > 0) {
       for (let k = 0; k < J.length - 1; k++)
         P({ loai: 'CHAN', ten: NM.chan, than: lower.code, tu: lower.tu, type: 2, x0: J[k], x1: J[k + 1], y0: -tc, y1: 0, z0: 0, z1: chan, big: 1, lines: 1, ...GIAU_LO, ...(phuHoi ? { khoan: KHONG_KHOAN, vit_de: true } : {}) });      // (bản 1.31) phủ hồi: chân trước áp mặt vào đế trước — bắt vít từ sau, không khoan cam
@@ -3288,6 +3296,14 @@
         doi.push(`Xà chân trước đã đổi sang mặc định mới: cao ${DEFAULT_SPEC.chan.cao} (bản cũ: 50) — đáy tủ nâng lên theo, cao độ đợt giữ nguyên. Muốn 80 hay số khác: Chuẩn xưởng → Chân.`);
       }
     }
+    if (isFinite(v) && v < soBan('1.46.0')) {
+      // Trước 1.46 chân trước là một tấm phủ ngang mặt cánh. Anh Thanh chốt 26/12/2026: chân lọt giữa hai hồi, lùi 1 thân ván.
+      const c = spec.chan && typeof spec.chan === 'object' ? spec.chan : null;
+      if (c && c.kieu === undefined && DEFAULT_SPEC.chan.kieu === 'lot' && Number(c.cao) > 0 && (spec.loai_sp === undefined || spec.loai_sp === 'tu')) {
+        spec.chan = Object.assign({}, c, { kieu: DEFAULT_SPEC.chan.kieu, lui: DEFAULT_SPEC.chan.lui });
+        doi.push(`Chân tủ đổi sang chuẩn mới: lọt giữa hai hồi, lùi ${g(DEFAULT_SPEC.chan.lui)} (bản cũ: một tấm phủ mặt trước). Muốn đổi lại: Chuẩn xưởng → Chân.`);
+      }
+    }
     if (isFinite(v) && v < soBan('1.29.2')) {
       // Bản 1.29.2 (anh Thanh 08/10/2026: "các phần hậu chỉ có 6,5 mm thôi, không có 6 hay 5"): hậu mỏng của xưởng là ván 6,5. Chỉ đổi khi số đang lưu đúng bằng mặc định cũ (phủ 6, soi rãnh 5) — người dùng gõ số khác thì giữ.
       const h = spec.hau && typeof spec.hau === 'object' ? spec.hau : null;
@@ -3417,6 +3433,8 @@
     if (!(isFinite(v) && v >= soBan('1.36.2')) && o.tap && typeof o.tap === 'object' && o.tap.hau_ranh === undefined) o.tap.hau_ranh = 0;
     // (1.36.3) táp vẽ trước 1.36.3: giữa hai mặt trùm khe tay nắm là thanh NẰM (không phải xà đứng) — ghi 0 để dựng lại đúng tấm như lúc vẽ
     if (!(isFinite(v) && v >= soBan('1.36.3')) && o.tap && typeof o.tap === 'object' && o.tap.xa_dung === undefined) o.tap.xa_dung = 0;
+    // (1.46.0) tủ vẽ trước 1.46: chân trước là một tấm phủ ngang mặt cánh — thiếu khoá thì normalize điền chân lọt → Sửa báo oan, Cập nhật dời chân lặng lẽ
+    if (!(isFinite(v) && v >= soBan('1.46.0')) && (!o.loai_sp || o.loai_sp === 'tu') && !(o.chan && typeof o.chan === 'object' && o.chan.kieu !== undefined)) o.chan = Object.assign({}, o.chan && typeof o.chan === 'object' ? o.chan : {}, { kieu: 'phu' });
     if (isFinite(v) && v < soBan('1.33.1')) danhDauChuanCu(o);      // (bản vá 1.33.1) tủ bếp vẽ ở 1.33.0: số của tủ giữ nguyên, chỉ đánh dấu chuẩn cũ (không truyền sang mẫu sau)
     // (1.37.3) tủ trên vẽ trước 1.37.3: thanh treo áp trước hậu (kết cấu cũ) — thiếu khoá thì normBep điền âm dương → Sửa báo oan, Cập nhật đổi kết cấu lặng lẽ
     if (!(isFinite(v) && v >= soBan('1.37.3'))) treoCu(o);
@@ -19853,7 +19871,7 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
   // (vòng soát 1.40.2) thông số LÚC VẼ của tủ đã lưu (null = máy này không có): specDaVe theo bản đã vẽ — dò / gỡ tủ cũ phải dựng đúng hình lúc vẽ
   const specTuDaVe = id => { const l = khoTu.get(id); if (!l || !l.spec) return null; try { return Core.normalize(Core.specDaVe(l.spec, l.ban)); } catch (e) { return l.spec; } };
   // (1.33) đổ màu cần biết tấm thuộc tủ chậu nào (giữ ván chống ẩm của thùng) — kể cả tủ vẽ từ phiên trước: đọc thông số đã lưu của tủ theo mã trên tấm
-  if (Drv) { try { Drv.specTuLuu = id => { const l = khoTu.get(id); return l && l.spec ? Core.normalize(l.spec) : null; }; } catch (e) { /* bỏ qua */ } }
+  if (Drv) { try { Drv.specTuLuu = specTuDaVe; } catch (e) { /* bỏ qua */ } }
 
   // Màu và chữ: mỗi biến lấy giá trị của trang (--mn-*, do bản trang độc lập / artifact khai báo theo giao diện sáng–tối) nếu có,
   // còn không (bảng nổi trong Chenfeng) thì dùng giá trị sáng mặc định ghi ngay đây.
@@ -20316,6 +20334,9 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
         : s.hau.kieu === 'phu' ? `Hậu ốp lên mép sau của hồi, vách, đáy, nóc rồi bắn đinh từ đằng sau; Chenfeng không khoan cam cho hậu. Thùng lùi lại đúng bằng dày hậu, nên sâu thùng ${hien(s.sau_thung)} = hồi sâu ${hien(s.sau_thung - s.hau.t)} + hậu ${hien(s.hau.t)}.`
         : s.hau.kieu === 'day' ? 'Hậu cùng độ dày ván thùng, lọt lòng từng khoang, bắt cam vào hồi / vách / đáy / nóc.' : 'Hậu mỏng lồng vào rãnh soi trên hồi, vách, đáy, nóc.')],
     ['Phào', [F('phao.phu_tro', 'Rộng thanh phụ trợ (0 = không)'), F('phao.noi', 'Nối thanh ngang dài', { select: [['moi_vach', 'Tại mọi vách (đối xứng)'], ['it_nhat', 'Ít mối nối nhất']], span: 2 })]],
+    ['Chân', [F('chan.kieu', 'Kiểu chân trước', { select: [['lot', 'Lọt giữa hai hồi, lùi vào (chuẩn xưởng)'], ['phu', 'Một tấm phủ mặt trước, ngang mặt cánh (cách cũ)']], span: 2 }),
+      F('chan.lui', 'Chân lùi so với mép trước hồi', { khi: s => !s.chan || s.chan.kieu !== 'phu' })],
+      s => (s.thung.noc_day === 'phu_hoi' ? 'Kết cấu nóc, đáy phủ hồi: chân trước vẫn là tấm áp vào khung đế, kiểu chân ở đây không áp dụng.' : s.chan.kieu === 'phu' ? 'Chân là một tấm chạy hết bề ngang, che chân hồi, ngang mặt cánh.' : `Mỗi khoang một tấm chân nằm giữa hai hồi, mặt trước lùi ${hien(s.chan.lui)} so với mép hồi (${hien(s.chan.lui + s.van.t_canh)} so với mặt cánh).`)],
     // (bản 1.31) kết cấu nóc / đáy: phủ hồi là chuẩn xưởng mới; cách cũ để vẽ được bằng lệnh gốc của Chenfeng
     ['Thùng', [F('thung.noc_day', 'Kết cấu nóc, đáy', { select: [['lot', 'Hồi phủ nóc, đáy — hồi chạy xuống sàn, nóc / đáy lọt từng khoang (vẽ bằng lệnh gốc)'], ['phu_hoi', 'Nóc, đáy phủ hồi — liền cả thùng, hồi + vách kẹp giữa (tạm vẽ bằng nhập tấm)']], span: 2 }),
       F('thung.rong_max', 'Rộng tối đa một thùng (0 = không tách, thùng liền)', { span: 2 })],
@@ -21853,6 +21874,8 @@ ${nk.loai.map((x, i) => `<div class="lkr" data-li="${i}">
         if (khop(spec)) { specCu = clone(spec); nguon = 'bang'; }
         // (soát 1.36.2) file táp lưu ở 1.34.1 … 1.36.1 mở qua nangCap → chuẩn mới (hậu soi rãnh, rãnh móc 30), còn tấm trên bản vẽ dựng kiểu cũ → thử bản sao kiểu cũ
         else for (const b of (Core.tapBienTheCu ? Core.tapBienTheCu(spec) : [])) if (khop(b.spec)) { specCu = b.spec; nguon = 'bang'; khoaBang = b.khoa; break; }
+        // (1.46.0) file tủ lưu trước 1.46 mở qua nangCap → chân lọt, còn chân trên bản vẽ là tấm phủ mặt trước → thử bản sao 'phu'
+        if (!specCu && spec.chan && spec.chan.kieu === 'lot' && spec.chan.cao > 0) { const b = clone(spec); b.chan.kieu = 'phu'; if (khop(b)) { specCu = b; nguon = 'bang'; } }
         // (vòng soát 1.37.3) file tủ trên lưu ở ≤ 1.37.2 mở qua nangCap → âm dương, còn tấm trên bản vẽ dựng thanh treo → thử bản sao 'thanh'
         if (!specCu && spec.loai_sp === 'bep' && spec.bep && spec.bep.tang === 'tren' && spec.bep.treo === 'am_duong') { const b = clone(spec); b.bep.treo = 'thanh'; if (khop(b)) { specCu = b; nguon = 'bang'; } }
         // (bản 1.39.0) file tủ dưới lưu ở ≤ 1.38.0 mở qua nangCap → khung đế ván, còn tấm trên bản vẽ dựng hồi xuống sàn → thử bản sao 'hoi_san'
@@ -21881,8 +21904,10 @@ ${nk.loai.map((x, i) => `<div class="lkr" data-li="${i}">
       const loc = Drv.locate(id, Core.build(specCu), tam);
       if (!loc.ok) { setStatus(loc.reason); return; }
       // (1.31.1) tủ vẽ trước 1.31 có hộc kéo âm: specDaVe dựng lại kiểu khe + xà ẩn như lúc vẽ — nói ra, vì tủ vẽ sau khi Bỏ nối cũng theo thông số này
-      const ghiKM = nguon === 'luu' && luu.spec && !(luu.spec.ngan_keo && luu.spec.ngan_keo.khung_mat !== undefined) && specCu.ngan_keo && specCu.ngan_keo.khung_mat === 0 && specCu.khoang.some(k => (k.o || []).some(c => c.kieu === 'nk_am'))
-        ? ' Hộc kéo âm của tủ này vẽ kiểu cũ (khe + xà ẩn, chưa có khung mặt) — muốn đổi: Chuẩn xưởng → Ngăn kéo âm → Khung mặt.' : '';
+      const ghiKM = (nguon === 'luu' && luu.spec && !(luu.spec.ngan_keo && luu.spec.ngan_keo.khung_mat !== undefined) && specCu.ngan_keo && specCu.ngan_keo.khung_mat === 0 && specCu.khoang.some(k => (k.o || []).some(c => c.kieu === 'nk_am'))
+        ? ' Hộc kéo âm của tủ này vẽ kiểu cũ (khe + xà ẩn, chưa có khung mặt) — muốn đổi: Chuẩn xưởng → Ngăn kéo âm → Khung mặt.' : '')
+        // (1.46.0) tủ vẽ trước 1.46: chân phủ mặt trước, giữ như lúc vẽ
+        + (nguon === 'luu' && luu.spec && !(luu.spec.chan && luu.spec.chan.kieu !== undefined) && specCu.chan && specCu.chan.kieu === 'phu' && specCu.chan.cao > 0 ? ' Chân của tủ này vẽ kiểu cũ (một tấm phủ mặt trước) — muốn chân lùi giữa hai hồi: Chuẩn xưởng → Chân.' : '');
       const khoaCu = nguon === 'luu' ? (Core.tapKhoaCu ? Core.tapKhoaCu(luu.spec, luu.ban) : []).filter(k => specCu.tap && specCu.tap[k] === 0) : khoaBang;
       // (1.36.3) xa_dung: táp vẽ ở 1.36.2 chỉ thiếu khoá này — câu báo nói đúng bản và đúng thứ được về chuẩn mới
       const khoaBao = Core.tapKhoaAnh ? Core.tapKhoaAnh(specCu, khoaCu) : khoaCu;      // (soát 1.36.3) câu báo chỉ nêu khoá đổi hình của táp này; tapCu vẫn giữ mọi khoá

@@ -77,7 +77,7 @@ async function open(browser, file, opt) {
 async function testPage(browser) {
   console.log('— Trang độc lập: kéo đợt, đặt ngăn kéo các loại');
   const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
-  ok(/v1\.45\.0/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
+  ok(/v1\.46\.0/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
   // bản 1.27 — BẢNG ÍT CHỮ, ÍT THẺ (anh Thanh 05/10/2026 20:17: "giao diện hơi rườm rà"; 20:52: "nhiều chữ quá a đọc k quen").
   // Trang độc lập: thẻ làm việc Tủ · Phòng · Kết quả + nút ⚙ (Chuẩn xưởng, Hướng dẫn nằm ở hàng thẻ phụ); chữ hướng dẫn ẩn sẵn, nút "?" bật lại và máy nhớ.
   {
@@ -136,7 +136,7 @@ async function testPage(browser) {
 
   await page.evaluate(s => window.MNCF.app.setSpec(s), TU_2000);
   m = await page.evaluate(inPage.model);
-  ok(m.parts === 46 && m.dem === 2 && JSON.stringify(m.mat) === JSON.stringify([[1061, 69.5, 819.5, 172, false], [1061, 295.5, 819.5, 172, false]]), 'tủ 2000: 2 vách đệm, mặt ngăn kéo 819,5 × 172 (bản 1.31: khung mặt — thanh ngang 50 phẳng mặt thay cho khe)', m.mat);
+  ok(m.parts === 47 && m.dem === 2 && JSON.stringify(m.mat) === JSON.stringify([[1061, 69.5, 819.5, 172, false], [1061, 295.5, 819.5, 172, false]]), 'tủ 2000: 2 vách đệm, mặt ngăn kéo 819,5 × 172 (bản 1.31: khung mặt — thanh ngang 50 phẳng mặt thay cho khe)', m.mat);
 
   /* 1. kéo đợt +520 của khoang 2 lên 100 mm (bắt bước 5) */
   const k = await page.evaluate(inPage.scale);
@@ -323,7 +323,7 @@ async function testPage(browser) {
   const [dl] = await Promise.all([page.waitForEvent('download'), S(page, '.pri[data-act="json"]').click()]);
   const f = path.join(__dirname, '..', 'out', 'ui_test_download.json'); await dl.saveAs(f);
   const js = JSON.parse(fs.readFileSync(f, 'utf8'));
-  ok(dl.suggestedFilename() === 'TA2_2000x2800_chenfeng.json' && js.ModelSpace.length === 50 && js.ModelSpace.filter(x => x.Name === 'Vách đệm ngăn kéo').length === 2 && js.ModelSpace.filter(x => x.Name === 'Xà ngăn kéo').length === 2 && js.ModelSpace.filter(x => x.Name === 'Nẹp che khe ngăn kéo').length === 2, 'file JSON: 46 tấm + 4 mẫu, có 2 vách đệm, 2 xà, 2 nẹp', [dl.suggestedFilename(), js.ModelSpace.length]);
+  ok(dl.suggestedFilename() === 'TA2_2000x2800_chenfeng.json' && js.ModelSpace.length === 51 && js.ModelSpace.filter(x => x.Name === 'Vách đệm ngăn kéo').length === 2 && js.ModelSpace.filter(x => x.Name === 'Xà ngăn kéo').length === 2 && js.ModelSpace.filter(x => x.Name === 'Nẹp che khe ngăn kéo').length === 2, 'file JSON: 47 tấm + 4 mẫu, có 2 vách đệm, 2 xà, 2 nẹp', [dl.suggestedFilename(), js.ModelSpace.length]);
   fs.unlinkSync(f);
 
   /* 11. thiết kế lỗi → khoá nút */
@@ -559,7 +559,7 @@ async function testOldSaved(browser) {
   await page.goto('http://mncf.test/');
   await page.waitForFunction(() => window.MNCF && window.MNCF.app && window.MNCF.app.getModel());
   const m = await page.evaluate(inPage.model), sp = await page.evaluate(inPage.spec);
-  ok(m.errors.length === 0 && m.parts === 46 && m.dem === 2 && m.tpl.length === 2 && m.tpl.every(t => t[2] === 20216239 && t[4].GD === 12), 'mẫu cũ: dựng đúng, có vách đệm, giữ GD = 12 của bản cũ', m.tpl);
+  ok(m.errors.length === 0 && m.parts === 47 && m.dem === 2 && m.tpl.length === 2 && m.tpl.every(t => t[2] === 20216239 && t[4].GD === 12), 'mẫu cũ: dựng đúng, có vách đệm, giữ GD = 12 của bản cũ', m.tpl);
   ok(sp.ngan_keo.loai.length === 11 && sp.ngan_keo.dem === 50 && !('mau_id' in sp.ngan_keo), 'thông số được nâng lên định dạng mới (11 loại, vách đệm 50)');
   // bản cũ để hậu dày lọt lòng; chuẩn xưởng từ 1.3 là hậu 6 li phủ sau → thông số cũ chuyển theo và báo cho người dùng biết
   const hau = () => page.evaluate(() => window.MNCF.app.getModel().parts.filter(p => p.loai === 'HAU').map(p => [p.t, p.y0, p.y1, p.khoan]));

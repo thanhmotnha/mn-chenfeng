@@ -76,7 +76,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
       const tu = D.tamCuaTu([a1.find(b => b.Name === 'Đợt')]), pn = D.phanNhomMau(tu);
       return { tong: bs.length, a1: a1.length, tu: tu.length, khac: tu.filter(b => !/^A1/.test(b.BoardProcessOption.cabinetName)).length, dem: pn.dem, mat: pn.ten.mat, hau: pn.ten.hau, nkThung: pn.ten.thung['抽面板'] }; });
     ok(r.tu === r.a1 && r.khac === 0 && r.tong === 2 * r.a1, 'chọn 1 tấm → ra đủ các tấm của ĐÚNG tủ đó (kể cả hộp ngăn kéo), không lẫn tủ bên cạnh', r);
-    eq(Object.entries(r.mat).sort(), [['Chân trước', 1], ['Cánh trái', 1], ['Phào phải', 1], ['Phào trái', 1], ['Phào trên', 1]], 'nhóm mặt: cánh, 3 phào, xà chân trước');
+    eq(Object.entries(r.mat).sort(), [['Chân trước', 2], ['Cánh trái', 1], ['Phào phải', 1], ['Phào trái', 1], ['Phào trên', 1]], 'nhóm mặt: cánh, 3 phào, xà chân trước');
     eq([r.hau, r.nkThung], [{ 'Hậu': 2, '抽底板': 2 }, 2], 'hậu 2 tấm + 2 đáy hộp ngăn kéo mỏng (bản 1.29.2: tấm mỏng ≤ 9 theo nhóm hậu — một loại ván mỏng khi ra file); 2 mặt ngăn kéo âm (nằm sau cánh) thuộc thùng');
     eq(r.dem.thung + r.dem.mat + r.dem.hau, r.a1, 'ba nhóm cộng lại đủ số tấm');
 
@@ -85,7 +85,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     r = await page.evaluate(async () => { const D = window.MNCFDriver, K = await D.khoVatLieu(), m = t => K.ds.find(x => x.ten === t);
       const tu = D.tamCuaTu([D.all().filter(D.isBoard).find(b => /^A1/.test(b.BoardProcessOption.cabinetName))]);
       return await D.doMauTu(tu, { thung: m('103T'), mat: m('LUX279PRL'), hau: null }); });
-    ok(r.ok && r.so.mat === 5 && r.so.hau === 4 && r.so.thung > 10 && r.khoa === 0 && r.steps === 1, 'kết quả: số tấm từng nhóm, không tấm khoá, 1 bước hoàn tác', r);
+    ok(r.ok && r.so.mat === 6 && r.so.hau === 4 && r.so.thung > 10 && r.khoa === 0 && r.steps === 1, 'kết quả: số tấm từng nhóm, không tấm khoá, 1 bước hoàn tác', r);
     eq(r.mau, { thung: '103T', mat: 'LUX279PRL', hau: '103T' }, 'hậu không chọn màu riêng thì theo màu thùng');
     let m = await xem();
     eq(Object.keys(m).sort(), ['103T/MDF/MDF/103T', 'LUX279PRL/Acrylic/Acrylic/LUX279PRL', '默认///'], 'tấm mang vật liệu hiển thị + tên ván / vật liệu / màu lấy từ thông tin ván của vật liệu; tủ B2 chưa đổ còn nguyên');
@@ -111,7 +111,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     r = await page.evaluate(async () => { const D = window.MNCFDriver, K = await D.khoVatLieu(), m = t => K.ds.find(x => x.ten === t);
       const b2 = D.all().filter(D.isBoard).filter(b => /^B2/.test(b.BoardProcessOption.cabinetName)); b2.find(b => b.Name === 'Phào trên').LockMaterial = true;
       const k = await D.doMauTu(D.tamCuaTu([b2[0]]), { thung: null, mat: m('AC-555'), hau: null }); b2.find(b => b.Name === 'Phào trên').LockMaterial = false; return k; });
-    eq([r.ok, r.so, r.khoa, r.mau], [true, { thung: 0, mat: 4, hau: 0 }, 1, { thung: '', mat: 'AC-555', hau: '' }], 'chỉ chọn màu mặt: thùng + hậu giữ nguyên; 1 tấm khoá vật liệu không bị đổi');
+    eq([r.ok, r.so, r.khoa, r.mau], [true, { thung: 0, mat: 5, hau: 0 }, 1, { thung: '', mat: 'AC-555', hau: '' }], 'chỉ chọn màu mặt: thùng + hậu giữ nguyên; 1 tấm khoá vật liệu không bị đổi');
     m = await xem();
     ok(m['AC-555/Acrylic/Acrylic/AC-555'] === 'Chân trước, Cánh trái, Phào phải, Phào trái' && /Phào trên/.test(m['默认///']), 'tấm khoá (Phào trên) vẫn là vật liệu cũ', m);
 
@@ -213,7 +213,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     await H.locator('[data-act="vl-do"]').click();
     await H.locator('[data-ui="vl-kq"] .msg.ok').waitFor({ timeout: 10000 });
     let kqm = await H.locator('[data-ui="vl-kq"]').innerText();
-    ok(/thùng \d+ tấm → 103T/.test(kqm) && /cánh \+ phào 5 tấm → LUX279PRL/.test(kqm) && /hậu 4 tấm → 103T/.test(kqm), 'kết quả ghi số tấm và màu của từng nhóm (hậu = 2 hậu + 2 đáy ngăn kéo mỏng)', kqm);
+    ok(/thùng \d+ tấm → 103T/.test(kqm) && /cánh \+ phào 6 tấm → LUX279PRL/.test(kqm) && /hậu 4 tấm → 103T/.test(kqm), 'kết quả ghi số tấm và màu của từng nhóm (hậu = 2 hậu + 2 đáy ngăn kéo mỏng)', kqm);
     ok(/Cánh trái/.test(kqm) && /Chân trước/.test(kqm) && /Phào trái/.test(kqm), 'ghi rõ nhóm cánh + phào gồm những tấm nào', kqm);
     m = await xem('C3');
     eq(Object.keys(m).sort(), ['103T/MDF/MDF/103T', 'LUX279PRL/Acrylic/Acrylic/LUX279PRL'], 'tủ C3 đã mang 2 màu');
@@ -260,7 +260,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     await H.locator('[data-act="vl-thay"][data-v="chon"]').click();
     await page.waitForFunction(() => /LUX279PRL → 103T/.test(document.getElementById('mncf-host').shadowRoot.querySelector('[data-ui="vl-kq"]').textContent), null, { timeout: 10000 });
     kqm = await H.locator('[data-ui="vl-kq"]').innerText();
-    ok(/5 tấm/.test(kqm) && /trong các tấm đang chọn/.test(kqm), 'kết quả ghi rõ phạm vi + số tấm', kqm);
+    ok(/6 tấm/.test(kqm) && /trong các tấm đang chọn/.test(kqm), 'kết quả ghi rõ phạm vi + số tấm', kqm);
     m = await xem();
     ok(JSON.stringify(Object.keys(await xem('A1'))) === '["103T/MDF/MDF/103T"]' && m['LUX279PRL/Acrylic/Acrylic/LUX279PRL'] === 'Đợt', 'chỉ cánh + phào của tủ A1 (đang chọn) đổi sang 103T; các đợt màu LUX279PRL của tủ C3 giữ nguyên', m);
 
@@ -306,7 +306,7 @@ const TU = { ma: 'A1', rong: 1200, cao: 2000, than: { cao_duoi: 0 }, khoang: [{ 
     ok(e0.rong === 1200 && e1.rong === 1300 && /Đã cập nhật tủ tại chỗ/.test(kqm), 'tủ E5 đã vẽ lại rộng 1200 → 1300', [e0, e1]);
     eq(Object.keys(m).sort(), ['388EV/MDF/MDF/388EV', 'AC-555/Acrylic/Acrylic/AC-555', '默认///'], 'tủ vẽ lại mang đúng màu của tủ cũ (không phải màu của các ô đang chọn)');
     ok(m['AC-555/Acrylic/Acrylic/AC-555'] === 'Chân trước, Cánh trái, Phào phải, Phào trái, Phào trên' && m['默认///'] === 'Hậu, 抽底板', 'cánh + phào giữ AC-555; hậu (và đáy ngăn kéo mỏng) của tủ cũ chưa đổ màu thì tủ mới cũng để nguyên (không tự lấy màu thùng)', m);
-    ok(/Đã giữ màu của tủ cũ/.test(kqm) && /thùng \d+ tấm → 388EV/.test(kqm) && /cánh \+ phào 5 tấm → AC-555/.test(kqm) && !/hậu \d+ tấm →/.test(kqm), 'thẻ Kết quả ghi đã giữ màu nào', kqm);
+    ok(/Đã giữ màu của tủ cũ/.test(kqm) && /thùng \d+ tấm → 388EV/.test(kqm) && /cánh \+ phào 6 tấm → AC-555/.test(kqm) && !/hậu \d+ tấm →/.test(kqm), 'thẻ Kết quả ghi đã giữ màu nào', kqm);
     eq(dem('/CAD-materialDetail'), taiTruoc, 'màu đã có sẵn trong bản vẽ: không tải lại từ kho');
     // đổ riêng hậu 201MD + một đợt lẻ 103T rồi cập nhật lần nữa: hậu giữ màu riêng; nhóm thùng lẫn màu thì lấy màu nhiều tấm nhất và có lời nhắc
     r = await page.evaluate(async () => { const D = window.MNCFDriver, K = await D.khoVatLieu(), m = t => K.ds.find(x => x.ten === t), e5 = D.all().filter(D.isBoard).filter(b => /^E5/.test(b.BoardProcessOption.cabinetName));

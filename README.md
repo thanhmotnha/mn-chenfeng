@@ -104,6 +104,12 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
 
+## Chân tủ lùi 1 thân ván (bản 1.46.0)
+
+- Tủ áo, tủ thường: chân trước nằm **giữa hai hồi** của từng khoang, mặt trước **lùi 17,5** so với mép hồi. Trước đây là một tấm phủ ngang mặt cánh.
+- Đổi ở **Chuẩn xưởng → Chân**: kiểu chân và số lùi. Tủ bếp, táp giữ cách làm chân riêng.
+- Tủ **đã vẽ** trước bản này mở ra vẫn giữ chân cũ; muốn đổi thì chọn kiểu mới rồi bấm Cập nhật.
+
 ## Kho mẫu cất sẵn trong máy, phân loại từng mẫu (bản 1.45.0)
 
 - Mỗi mẫu được xếp vào **một loại** theo tên (Tủ áo, Tủ tivi, Tủ giày, Bếp, Vách ốp, Cánh, Phụ kiện…), gom trên cả kho; số bên cạnh nút là số mẫu. Mẫu tên không rõ nằm ở **Chưa xếp loại**.

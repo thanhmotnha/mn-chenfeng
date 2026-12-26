@@ -17,6 +17,9 @@ const KHOANG_MAC_DINH_CU = [
 ];
 const ghimTuCu = C => { C.DEFAULT_SPEC.khoang = JSON.parse(JSON.stringify(KHOANG_MAC_DINH_CU)); C.DEFAULT_SPEC.than.cao_duoi = 2200; return C; };
 ghimTuCu(C0);
+// Bản 1.46.0 (anh Thanh 26/12/2026: "chân lùi 1 thân ván thôi"): chân tủ mặc định LỌT giữa hai hồi, lùi 17,5. Số đo cũ của bộ thử này là chân phủ mặt trước → GHIM 'phu';
+// kiểu mới có khối "Chân lọt giữa hai hồi (bản 1.46.0)" ở cuối tệp.
+C0.DEFAULT_SPEC.chan.kieu = 'phu';
 // Bản 1.39.0 (anh Thanh 24/10/2026, tin nhắn của thợ): tủ bếp dưới mặc định KHUNG ĐẾ VÁN (đáy liền, hồi ngồi trên đáy, thanh trước 70 chập đôi, thanh sau 160, hậu 600).
 // Mọi số đo tủ bếp cũ của bộ thử này là kết cấu hồi xuống sàn + giằng 100 (≤ 1.38.0) → GHIM 'hoi_san' (C0 và mọi bản lõi nạp mới qua ghimDV / các ghim bếp);
 // kết cấu mới có khối "Tủ dưới khung đế + thanh chập đôi (bản 1.39.0)" ở cuối tệp.
@@ -1814,6 +1817,10 @@ T('Tủ áo / táp / giường / vách giữ nguyên từng byte so với bản 
   ghimTuCu(C);      // tệp băm dựng với tủ mặc định 1.32 (= 1.36.3)
   // (1.36.4 — anh Thanh 16/10/2026: "thêm khoang thì khoang trống thôi nhiều đợt quá khó xử lý") mẫu tủ áo bỏ kiểu 'đợt đều': khoang đó nay TRỐNG. Tệp băm giữ nguyên
   // (là bản ghi của 1.32); phép so đặt lại đúng 5 đợt cũ vào đúng khoang đó → phải ra giống hệt 1.32 — tức là ngoài khoang trống, mẫu không đổi gì khác.
+  // (1.46.0) chân phủ mặt trước (cách cũ) phải ra y 1.32 — hai khoá mới của chân bỏ khỏi thông số trước khi băm
+  C.DEFAULT_SPEC.chan.kieu = 'phu';
+  { const b1 = C.build; C.build = (...a) => { const M = b1(...a); if (M.spec && M.spec.chan) { delete M.spec.chan.kieu; delete M.spec.chan.lui; } return M; }; }
+  for (const f of ['normalize', 'vuaKhoVan']) { const n1 = C[f], bo = o => { if (o && typeof o === 'object') { if (o.chan && typeof o.chan === 'object') { delete o.chan.kieu; delete o.chan.lui; } Object.values(o).forEach(bo); } return o; }; C[f] = (...a) => bo(n1(...a)); }
   const DOT_DEU_CU = { 'TA3-1500': [1], 'TA5-2500': [2], 'TA6-3000': [2], 'TA3-1500+khau': [1] };
   const ds = H.dsMau(C);
   eq(ds.map(x => x[0]), Object.keys(F.mau), 'cùng danh sách tủ đem so với tệp băm 1.32');
@@ -2157,7 +2164,7 @@ T('Tủ bếp — chuẩn anh chốt (bản 1.33.1)', () => {
   const D = C.DEFAULT_SPEC, B0 = C.DEFAULT_BEP, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma)));
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.|43\.|44\.|45\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
+  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.|43\.|44\.|45\.|46\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
   // #1 mặt đá 860
   eq([B0.cao_mat, B0.day_da, B0.van_lot, B0.cach_tren, B0.cao_tren, B0.noc, B0.tay_nam], [860, 20, 0, 700, 800, 'giang', 'vat'], 'DEFAULT_BEP: mặt đá 860, đá 20, tủ trên cách 700 cao 800, giằng, tay nắm vát');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO];
@@ -2335,7 +2342,7 @@ T('Dãy bếp (bản 1.34) — ô hốc, khoang tủ lạnh, tủ lò, kệ, gó
   const D = C.DEFAULT_SPEC, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma))), t = D.van.t, tc = D.van.t_canh;
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  eq(C.VERSION, '1.45.0', 'phiên bản 1.45.0');
+  eq(C.VERSION, '1.46.0', 'phiên bản 1.46.0');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO], co = ma => MAU.some(m => m.ma === ma);
   for (const ma of ['BC-TL-700', 'BC-TL-830', 'BC-TL-910', 'BC-LO-600', 'BD-KE-150', 'BD-KE-200', 'BD-KE-300', 'BT-KE-150', 'BT-KE-200', 'BT-KE-300',
     'BD-GOC-900-T', 'BD-GOC-900-P', 'BD-GOC-990-T', 'BD-GOC-990-P', 'BD-GOCLA-900-T', 'BD-GOCLA-900-P', 'BT-GOC-900-T', 'BT-GOC-900-P', 'BT-GOC-990-T', 'BT-GOC-990-P', 'BT-GOCLA-900-T', 'BT-GOCLA-900-P']) ok(co(ma), `có mẫu ${ma}`);
@@ -5660,6 +5667,29 @@ T('Kho mẫu: nhận vách ốp / chi tiết cong theo tên (bản 1.43.0)', () 
   eq(loc('cong', ['Tủ ban công', 'Công tắc', 'Gia công', 'Tủ áo', '衣柜']), [], '“công” không phải cong');
   ok(!C.khoTheoTen('la', 'Vách tivi'), 'loại lạ: không nhận');
   eq([C.khoPhuHau('Vách tivi 1', 60), C.khoPhuHau('Vách tivi 1', 350), C.khoPhuHau('Vách đầu giường', 350), C.khoPhuHau('Tủ áo', 600), C.khoPhuHau('Tủ áo')], [false, true, false, true, true], 'phủ hậu: vách mỏng ≤ 80 không; thùng sâu có; tên vách đầu giường không');
+});
+
+// Bản 1.46.0 — anh Thanh 26/12/2026: "chân lùi 1 thân ván thôi k lùi sâu vậy".
+T('Chân lọt giữa hai hồi (bản 1.46.0)', () => {
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const N = require(k); require.cache[k] = cu;
+  const tu = (them) => Object.assign({ rong: 900, cao: 2400, sau_thung: 582.5, than: { cao_duoi: 0 }, phao: { trai: 0, phai: 0, tren: 0 }, khoang: [{ rong: 'auto', canh: 2, dot: [1932], o: [] }] }, them || {});
+  const M = N.build(tu()), ch = P(M, 'CHAN');
+  eq(ch.map(box), [[17.5, 882.5, 17.5, 35, 0, 100]], 'tủ 900: một tấm 865 × 100 giữa hai hồi, lùi 1 ván sau mép trước hồi');
+  ok(!M.errors.length && !overlapAny(M).length, 'không lỗi, không chồng tấm', [M.errors, overlapAny(M)]);
+  ok(ch[0].giau_lo && ch[0].fd === false && ch[0].khoan !== N.KHONG_KHOAN, 'khoan cam mặt sau, lỗ không lộ mặt trước', ch[0]);
+  for (const [ten, s] of [['mặc định 3000 tách thùng', N.DEFAULT_SPEC], ['TA5-2500', N.apMau(N.DEFAULT_SPEC, 'TA5-2500')],
+    ['khấu cột', Object.assign(JSON.parse(JSON.stringify(N.apMau(N.DEFAULT_SPEC, 'TA3-1500'))), { khau: { trai: { rong: 300, sau: 200 }, phai: { rong: 0, sau: 0 }, giua: [{ cach: 900, rong: 200, sau: 150 }], ho: 15 } })]]) {
+    const X = N.build(s), c = P(X, 'CHAN'); ok(c.length === X.spec.khoang.length && c.every(p => p.y0 === 17.5 && p.z1 === 100) && !X.errors.length && !overlapAny(X).length, ten + ': mỗi khoang một chân, không chồng tấm', [c.map(box), X.errors, overlapAny(X)]);
+  }
+  eq(P(N.build(tu({ chan: { cao: 100, lui: 0 } })), 'CHAN').map(p => [p.y0, p.y1]), [[0, 17.5]], 'lùi 0: ngang mép hồi');
+  eq(P(N.build(tu({ chan: { cao: 0 } })), 'CHAN').length, 0, 'chân 0: không có tấm chân');
+  eq(P(N.build(tu({ chan: { cao: 100, kieu: 'phu' } })), 'CHAN').map(box), [[0, 900, -17.5, 0, 0, 100]], 'kiểu cũ vẫn dựng được');
+  const luu = tu({ chan: { cao: 100 } });
+  eq(P(N.build(N.specDaVe(luu, '1.45.0')), 'CHAN').map(p => p.y0), [-17.5], 'tủ đã vẽ ở 1.45: dựng lại đúng chân cũ');
+  eq(P(N.build(N.specDaVe(luu, '1.46.0')), 'CHAN').map(p => p.y0), [17.5], 'tủ vẽ ở 1.46: chân lọt');
+  const nc = N.nangCap(luu, '1.45.0'); ok(nc.spec.chan.kieu === 'lot' && nc.doi.length === 1 && /lùi 17,5/.test(nc.doi[0]), 'bảng mở lại sau khi lên bản: đổi chuẩn, có báo', nc);
+  ok(!N.nangCap(nc.spec, '1.46.0').doi.length, 'lần sau không báo nữa');
+  for (const l of ['bep', 'tap', 'giuong', 'vach']) { const c = N.normalize({ loai_sp: l }).chan || {}; ok(c.kieu === undefined && c.lui === undefined, l + ': không mang khoá chân mới (dấu nhận dạng món đã vẽ giữ nguyên)', c); }
 });
 
 T('Kho mẫu: phân loại từng mẫu (bản 1.45.0)', () => {

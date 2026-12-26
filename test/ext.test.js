@@ -235,8 +235,8 @@ async function chonBepExt(page, H, ma) {
       old: a.filter(D.isBoard).filter(b => b.BoardProcessOption.highDrill.includes('三合一')).length, wrongType: a.filter(D.isBoard).filter(b => { const h = b.BoardProcessOption.highDrill; return new Set(h).size === 1 && h[0] !== '不排' && b.BoardProcessOption.drillType !== h[0]; }).length,
       dem: a.filter(D.isBoard).filter(b => b.Name === 'Vách đệm ngăn kéo').map(b => D.boxOf(b)),
       hau: a.filter(D.isBoard).filter(b => b.Name === 'Hậu').map(b => [b.Thickness].concat(D.boxOf(b))), loHau: a.filter(D.isHole).filter(h => h.FId.Object.Name === 'Hậu').length }; });
-    ok(/Đã vẽ xong — 46\/46 tấm/.test(await H.locator('.report .msg.ok').innerText()), 'báo cáo: 46/46 tấm đúng vị trí', await H.locator('.report').innerText());
-    ok(rep.boards === 46 + 12 && rep.hw === 6, '46 tấm thiết kế + 12 tấm hộp ngăn kéo + 6 phụ kiện', rep);
+    ok(/Đã vẽ xong — 47\/47 tấm/.test(await H.locator('.report .msg.ok').innerText()), 'báo cáo: 47/47 tấm đúng vị trí', await H.locator('.report').innerText());
+    ok(rep.boards === 47 + 12 && rep.hw === 6, '47 tấm thiết kế + 12 tấm hộp ngăn kéo + 6 phụ kiện', rep);
     ok(JSON.stringify(rep.off) === '[5000,17.5,0]', 'toạ độ gõ = góc trái–trước–dưới của tủ (mặt cánh) → thùng dời (5000; 17,5; 0)', rep.off);
     ok(rep.old === 0 && rep.wrongType === 0, 'đã đổi kiểu khoan cũ 三合一 → Cam3Tp và ghi lại drillType', rep);
     ok(rep.steps === 5, '5 bước hoàn tác (nhập tấm + thêm mẫu ngăn kéo / suốt treo + khoan lại + gom module + 1.36.4: đặt dày đáy hộp ngăn kéo 5 → dày hậu) — nút Hoàn tác lùi đủ cả 5', rep.steps);
@@ -633,7 +633,7 @@ async function chonBepExt(page, H, ma) {
     await page.mouse.click(300, 400);                          // bấm trên vùng vẽ (trang giả lập đặt tại 1000, −17.5, 0)
     await H.locator('.report .msg.ok').waitFor({ timeout: 30000 });
     rep = await page.evaluate(() => ({ off: window.MNCFDriver.last.offset, n: window.MNCFDriver.all().filter(window.MNCFDriver.isBoard).length }));
-    ok(JSON.stringify(rep.off) === '[1000,0,0]' && rep.n === 58, 'đặt bằng cách bấm điểm: tự dò ra độ dời (1000; 0; 0)', rep);
+    ok(JSON.stringify(rep.off) === '[1000,0,0]' && rep.n === 59, 'đặt bằng cách bấm điểm: tự dò ra độ dời (1000; 0; 0)', rep);
 
     /* --- Sửa tủ đã vẽ: bảng tự nối với tủ vừa vẽ; sửa số rồi cập nhật tại chỗ, không hỏi điểm --- */
     const B = () => page.evaluate(() => { const D = window.MNCFDriver, b = D.all().filter(D.isBoard); return { n: b.length, tag: [...new Set(b.map(D.tagOf))], x0: Math.min.apply(null, b.map(e => e.BoundingBox.min.x)), x1: Math.max.apply(null, b.map(e => e.BoundingBox.max.x)), holes: D.all().filter(D.isHole).length, hw: D.all().filter(D.isHardware).length }; });
@@ -729,13 +729,13 @@ async function chonBepExt(page, H, ma) {
     await H.locator('[data-act="draw"]').click();
     await page.waitForFunction(() => /Bấm 1 điểm/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.chip').textContent));
     await page.mouse.click(300, 400);
-    await page.waitForFunction(() => { const D = window.MNCFDriver; return D.last && D.all().filter(D.isBoard).length === 58 && /Đã vẽ xong/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.status').textContent); }, null, { timeout: 30000 });
+    await page.waitForFunction(() => { const D = window.MNCFDriver; return D.last && D.all().filter(D.isBoard).length === 59 && /Đã vẽ xong/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.status').textContent); }, null, { timeout: 30000 });
 
     /* --- có thao tác khác sau lần vẽ → không hoàn tác bừa --- */
     await page.evaluate(() => { window.app.Database.hm.historyRecord.push({ CommandName: 'MOVE', created: [] }); window.app.Database.hm.curIndex++; });
     await H.locator('[data-act="undo"]').click();
     await page.waitForFunction(() => /đã có thao tác khác/.test(document.getElementById('mncf-host').shadowRoot.querySelector('.status').textContent), null, { timeout: 15000 });
-    ok((await page.evaluate(() => window.MNCFDriver.all().filter(window.MNCFDriver.isBoard).length)) === 58, 'bản vẽ đã có thao tác khác → từ chối hoàn tác, giữ nguyên');
+    ok((await page.evaluate(() => window.MNCFDriver.all().filter(window.MNCFDriver.isBoard).length)) === 59, 'bản vẽ đã có thao tác khác → từ chối hoàn tác, giữ nguyên');
 
     /* --- Esc khi đang hỏi điểm --- */
     await H.locator('.tab[data-tab="tu"]').click();
@@ -744,7 +744,7 @@ async function chonBepExt(page, H, ma) {
     await page.evaluate(() => window.app.Editor.Cancel());
     await H.locator('.report .msg.err').first().waitFor({ timeout: 15000 });
     ok(/Đã huỷ/.test(await H.locator('.report').innerText()), 'Esc lúc hỏi điểm → báo đã huỷ, không vẽ');
-    ok((await page.evaluate(() => window.MNCFDriver.all().filter(window.MNCFDriver.isBoard).length)) === 58, 'không thêm tấm nào');
+    ok((await page.evaluate(() => window.MNCFDriver.all().filter(window.MNCFDriver.isBoard).length)) === 59, 'không thêm tấm nào');
 
     /* --- đang ở trang chủ (vùng vẽ bị che) → không thả file --- */
     await page.evaluate(() => { const d = document.createElement('div'); d.id = 'home'; d.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:10'; document.body.appendChild(d); window.__MOCK_HOME__ = true; });
