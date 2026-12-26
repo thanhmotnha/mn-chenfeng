@@ -253,12 +253,15 @@ NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap
 - `dist/` — chỉ lưu 4 tệp của kênh cập nhật (`mn-chenfeng.js`, `mn-chenfeng-sx.js`, `phien-ban.json`, `mn-chenfeng.user.js`); phần còn lại sinh bằng `node build.js`.
 - `tai-ve/` — zip tiện ích để cài (chỉ dựng lại khi sửa bộ nạp / manifest; mỗi lần dựng lại thì các máy phải cài lại một lần).
 
-## Vách CNC, vách phòng thờ (bản 1.48.0)
+## Vách CNC, vách phòng thờ (bản 1.48.0, 1.48.1)
 
-- **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*), chừa lối đi ở giữa hay một bên. Bốn kiểu dựng sẵn; đổi bề rộng, chiều cao lối đi, thêm bớt mảng như vách tivi.
+- **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*), chừa lối đi ở giữa hay một bên. Sáu kiểu dựng sẵn; đổi bề rộng, chiều cao lối đi, thêm bớt mảng như vách tivi.
 - Mảng **Hoa văn CNC** dùng được cả ở vách tivi, vách đầu giường: tấm hoa văn áp lên tấm nền sáng.
-- Bảy hoa văn: chữ vạn, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo. Chỉnh bề rộng nan, cỡ ô, viền; hoa văn tự chia chẵn ô và cân giữa tấm. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
+- Tám hoa văn: chữ vạn, chữ vạn chéo, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo. Chỉnh bề rộng nan, cỡ ô, viền; hoa văn tự chia chẵn ô và cân giữa tấm. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
+- **Họa tiết tròn:** chữ Phúc, Lộc, Thọ, Tâm, Đức cắt thủng trong đĩa gỗ, có vành khe quanh mép, hoặc đĩa trơn. Đường kính tự chọn tới 400, tâm cách đỉnh 28% chiều cao tấm; sửa được, nhỏ nhất 300. Lõi trong chữ có cầu gỗ 10 giữ lại, không rơi khi cắt.
+- **Viền diềm:** dải hoa văn chạy quanh tấm (ô vuông, quả trám, đồng tiền), bốn góc một ô riêng; dải rộng 80, sửa được. Họa tiết và diềm chỉ đặt ở tấm cao từ 900.
 - **Tải DXF tấm hoa văn:** đường bao và ô thủng nằm ở hai lớp riêng, cho máy CNC không chạy qua Chenfeng.
 - **Chưa thử trên Chenfeng thật:** ô thủng khi nhập vào Chenfeng. Vẽ thử một vách, xem tấm có thủng đúng và ra lệnh cắt không rồi hãy cắt ván.
-- **Chưa có:** cánh cửa ở lối đi, họa tiết chữ Phúc / Thọ ở giữa, viền hoa văn.
-- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15, viền 80, dao Ø6, nan nhỏ nhất 10.
+- **Chưa có:** cánh cửa ở lối đi, nhập hoa văn riêng từ file SVG.
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15, viền 80, dao Ø6, nan nhỏ nhất 10, cầu giữ lõi chữ 10, dải diềm 80. Đầu nét chữ nhọn: dao Ø6 bo tròn, khoảng 1–2% diện tích nét ở chữ cỡ 300.
+- Mã ngoài: nét chữ lấy từ phông Noto Serif TC (giấy phép SIL OFL 1.1); phép cắt hình là Clipper 6.4.2 (giấy phép Boost 1.0).

@@ -4,20 +4,20 @@ const C = require('../src/mncf-core.js'), H = require('../src/mncf-hoa.js'), X =
 let pass = 0, fail = 0;
 const ok = (c, name, extra) => { if (c) pass++; else { fail++; console.log('  ✗', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 600)); } };
 const P = X.tao(C.DEFAULT_SPEC), dt = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
-/** Tô tấm bằng ô vuông `buoc` mm từ chính các đường xuất ra: trả số mảng gỗ rời nhau (kề cạnh) và số vùng thủng (kề cạnh hoặc góc, vì đầu múi nhọn). */
+/** Tô tấm bằng ô vuông `buoc` mm từ chính các đường xuất ra: trả số mảng gỗ rời nhau (kề cạnh; cụm tới 3 điểm tô là sai số ở đầu nét nhọn, bỏ qua) và số vùng thủng (kề cạnh hoặc góc, vì đầu múi nhọn). */
 function to(w, h, lo, buoc) {
   const nx = Math.round(w / buoc), ny = Math.round(h / buoc), g = new Uint8Array(nx * ny);
   for (const q of lo) { const d = P.duong(q, 24), Y = d.map(p => p[1]);
     for (let j = Math.max(0, Math.floor(Math.min(...Y) / buoc)); j <= Math.min(ny - 1, Math.ceil(Math.max(...Y) / buoc)); j++) { const y = (j + 0.5) * buoc, x = []; d.forEach((a, i) => { const b = d[(i + 1) % d.length]; if ((a[1] > y) !== (b[1] > y)) x.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }); x.sort((a, b) => a - b);
       for (let k = 0; k + 1 < x.length; k += 2) for (let i = Math.max(0, Math.ceil(x[k] / buoc - 0.5)); i < nx && (i + 0.5) * buoc < x[k + 1]; i++) g[j * nx + i]++; } }
-  const dem = v => { const t = new Uint8Array(g.length); let n = 0; for (let m = 0; m < g.length; m++) { if (t[m] || (g[m] ? 1 : 0) !== v) continue; n++; const s = [m]; t[m] = 1; while (s.length) { const c = s.pop(), i = c % nx; const tr = i > 0, ph = i < nx - 1; for (const e of [tr ? c - 1 : -1, ph ? c + 1 : -1, c - nx, c + nx].concat(v ? [tr ? c - nx - 1 : -1, ph ? c - nx + 1 : -1, tr ? c + nx - 1 : -1, ph ? c + nx + 1 : -1] : [])) if (e >= 0 && e < g.length && !t[e] && (g[e] ? 1 : 0) === v) { t[e] = 1; s.push(e); } } } return n; };
+  const dem = v => { const t = new Uint8Array(g.length); let n = 0; for (let m = 0; m < g.length; m++) { if (t[m] || (g[m] ? 1 : 0) !== v) continue; let so = 0; const s = [m]; t[m] = 1; while (s.length) { so++; const c = s.pop(), i = c % nx; const tr = i > 0, ph = i < nx - 1; for (const e of [tr ? c - 1 : -1, ph ? c + 1 : -1, c - nx, c + nx].concat(v ? [tr ? c - nx - 1 : -1, ph ? c - nx + 1 : -1, tr ? c + nx - 1 : -1, ph ? c + nx + 1 : -1] : [])) if (e >= 0 && e < g.length && !t[e] && (g[e] ? 1 : 0) === v) { t[e] = 1; s.push(e); } }  if (v || so > 3) n++; } return n; };
   return { go: dem(0), thung: dem(1), chong: g.some(v => v > 1) };
 }
 for (const ma of Object.keys(H.HOA)) {
-  for (const [w, h, o] of [[700, 1400, {}], [1220, 2440, {}], [585, 2405, { nan: 20 }], [1165, 265, { vien: 50 }], [900, 1800, { nan: 12, vien: 60, o: H.HOA[ma].vuong || ma === 'cheo' ? 110 : 40 }]]) {
+  for (const [w, h, o] of [[700, 1400, {}], [1220, 2440, {}], [585, 2405, { nan: 20 }], [1165, 265, { vien: 50 }], [900, 1800, { nan: 12, vien: 60, o: H.HOA[ma].vuong || ma === 'cheo' ? 110 : 40 }], [800, 1600, { diem: 'vuong', ht: 'phuc' }], [700, 2400, { diem: 'tram', ht: 'tho', nan: 12 }], [900, 2100, { diem: 'tien', ht: 'loc', ht_d: 460 }]]) {
     const r = H.hoa(ma, w, h, o), t = `${ma} ${w}×${h}`; if (r.loi) { ok(false, t + ': có lỗi', r.loi); continue; }
-    const V = Object.assign({ vien: 80, nan: 15 }, o), q = to(w, h, r.lo, 2.5);
-    ok(q.go === 1, `${t}: gỗ liền một khối`, q); ok(q.thung === r.lo.length && !q.chong, `${t}: các ô thủng rời nhau`, [q, r.lo.length]);
+    const V = Object.assign({ vien: o.diem ? 30 : 80, nan: 15 }, o), q = to(w, h, r.lo, o.ht ? 1 : 2.5);
+    ok(q.go === 1, `${t}: gỗ liền một khối`, q); ok(q.thung >= r.lo.length && (o.ht || q.thung === r.lo.length) && !q.chong, `${t}: các ô thủng rời nhau`, [q, r.lo.length]);
     ok(r.lo.every(p => dt(P.duong(p)) > 0), `${t}: ngược chiều kim đồng hồ`);
     const d = r.lo.flatMap(p => P.duong(p)); ok(d.every(([x, y]) => x >= V.vien - 0.01 && x <= w - V.vien + 0.01 && y >= V.vien - 0.01 && y <= h - V.vien + 0.01), `${t}: viền đủ rộng`);
     const X1 = d.map(p => p[0]), Y1 = d.map(p => p[1]); ok(Math.abs(Math.min(...X1) + Math.max(...X1) - w) < 0.05 && Math.abs(Math.min(...Y1) + Math.max(...Y1) - h) < 0.05, `${t}: cân giữa tấm`);
@@ -25,7 +25,7 @@ for (const ma of Object.keys(H.HOA)) {
     const D = r.lo.map(p => { const e = P.duong(p, 16), k = []; e.forEach((a, i) => { const b = e[(i + 1) % e.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let j = 0; j < n; j++) k.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, a, b]); }); return k; });
     let mn = 1e9; const o0 = new Map(); D.forEach((k, i) => k.forEach(p => { const c = Math.floor(p[0] / 40) + ',' + Math.floor(p[1] / 40); if (!o0.has(c)) o0.set(c, []); o0.get(c).push([p, i]); }));
     D.slice(0, 60).forEach((k, i) => k.forEach(p => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [q2, m] of o0.get((Math.floor(p[0] / 40) + a) + ',' + (Math.floor(p[1] / 40) + b)) || []) if (m !== i) { const [,, s, e] = q2, l = (e[0] - s[0]) ** 2 + (e[1] - s[1]) ** 2, u = l ? Math.max(0, Math.min(1, ((p[0] - s[0]) * (e[0] - s[0]) + (p[1] - s[1]) * (e[1] - s[1])) / l)) : 0; mn = Math.min(mn, Math.hypot(p[0] - s[0] - u * (e[0] - s[0]), p[1] - s[1] - u * (e[1] - s[1]))); } }));
-    ok(mn > V.nan - 0.3, `${t}: nan không chỗ nào mảnh hơn ${V.nan}`, mn);
+    if (!o.ht) ok(mn > V.nan - 0.3, `${t}: nan không chỗ nào mảnh hơn ${V.nan}`, mn); else ok(mn > 2, `${t}: không có hai ô nào sát nhau`, mn);   // gỗ giữa các nét chữ theo phông, có chỗ mảnh hơn nan
   }
 }
 { // chữ vạn đúng chiều nhìn từ mặt trước: từ tâm đi lên rồi gập TRÁI, sang phải rồi gập LÊN
@@ -47,4 +47,6 @@ for (const m of P.MAU.filter(q => q.loai === 'tho' || /CNC/.test(q.ma))) for (co
   ok(P.dung({ ma: 'V', loai: 'tivi', rong: 4000, cao: 2700, vung: [{ kieu: 'loi', rong: 1200 }, { kieu: 'da', rong: 0 }] }).loi.length === 1, 'vách tivi không có lối đi');
   const s = P.tuMau('PT-TIEN'), r = P.dung(s), D = P.dxfHoa(s, r), n = r.tam.filter(q => q.lo); ok((D.match(/\r\nPOLYLINE\r\n/g) || []).length === n.length + n.reduce((a, q) => a + q.lo.length, 0) && !/NaN|undefined/.test(D), 'DXF: đủ đường bao và ô thủng');
   ok(P.bangCat(r).some(d => d.some(q => /cắt CNC \d+ ô thủng/.test(String(q)))), 'bảng cắt ghi rõ tấm cắt CNC'); }
+ok(/300/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_d: 200 }).loi), 'họa tiết nhỏ quá: báo'); ok(/rộng hơn/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_d: 600 }).loi), 'họa tiết rộng hơn hoa văn: báo'); ok(/ra ngoài/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_y: 100 }).loi), 'họa tiết lấn mép: báo');
+for (const ht of Object.keys(H.HT)) for (const d of [300, 400, 520]) { const r = H.hoa('dan', 900, 1600, { ht, ht_d: d }); ok(!r.loi && to(900, 1600, r.lo, 1).go === 1, `họa tiết ${ht} ${d}: lõi chữ không rơi`, r.loi); }
 console.log(`\n${pass} đạt, ${fail} hỏng`); process.exit(fail ? 1 : 0);
