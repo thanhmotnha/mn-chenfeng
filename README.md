@@ -252,3 +252,13 @@ NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap
 - `test/` — phép thử + trang giả lập Chenfeng (`mock-chenfeng.html`; bật `window.__MOCK_GOC__` thì có cả các lệnh vẽ tấm gốc — `goc.test.js` chạy trọn `D.veGoc` trên đó, `nk.test.js` thử lệnh ngăn kéo gốc) và trang sản xuất (`mock-sanxuat.html` + `mock-cutblock.html`); `kho-gia.js` chặn kênh cập nhật về `dist/` trong máy để phép thử chạy đúng bản vừa dựng.
 - `dist/` — chỉ lưu 4 tệp của kênh cập nhật (`mn-chenfeng.js`, `mn-chenfeng-sx.js`, `phien-ban.json`, `mn-chenfeng.user.js`); phần còn lại sinh bằng `node build.js`.
 - `tai-ve/` — zip tiện ích để cài (chỉ dựng lại khi sửa bộ nạp / manifest; mỗi lần dựng lại thì các máy phải cài lại một lần).
+
+## Vách CNC, vách phòng thờ (bản 1.48.0)
+
+- **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*), chừa lối đi ở giữa hay một bên. Bốn kiểu dựng sẵn; đổi bề rộng, chiều cao lối đi, thêm bớt mảng như vách tivi.
+- Mảng **Hoa văn CNC** dùng được cả ở vách tivi, vách đầu giường: tấm hoa văn áp lên tấm nền sáng.
+- Bảy hoa văn: chữ vạn, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo. Chỉnh bề rộng nan, cỡ ô, viền; hoa văn tự chia chẵn ô và cân giữa tấm. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
+- **Tải DXF tấm hoa văn:** đường bao và ô thủng nằm ở hai lớp riêng, cho máy CNC không chạy qua Chenfeng.
+- **Chưa thử trên Chenfeng thật:** ô thủng khi nhập vào Chenfeng. Vẽ thử một vách, xem tấm có thủng đúng và ra lệnh cắt không rồi hãy cắt ván.
+- **Chưa có:** cánh cửa ở lối đi, họa tiết chữ Phúc / Thọ ở giữa, viền hoa văn.
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15, viền 80, dao Ø6, nan nhỏ nhất 10.

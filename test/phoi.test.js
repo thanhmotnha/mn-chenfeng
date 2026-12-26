@@ -21,7 +21,7 @@ for (const m of P.MAU) {
 ok(P.dung(sp([['vom', 500], ['go', 0]])).loi.some(t => /tối thiểu 700/.test(t)), 'vòm hẹp quá: báo');
 ok(P.dung(sp([['go', 1000], ['lam', 1000]])).loi.length === 1, 'mảng cộng lại thiếu: báo');
 { const D = C.normalize(C.DEFAULT_SPEC), Q = X.tao({ ...D, van: { ...D.van, t: 18 } }), r = Q.dung(sp([['kinh', 800], ['da', 0]])); eq(Q.T, 18, 'theo dày ván Chuẩn xưởng'); ok(!r.loi.length && r.tam.filter(t => t.p).every(t => Math.abs(t.y1 - t.y0 - 18) < 0.01), 'ván 18: tấm ốp dày 18'); }
-{ const K = Object.keys(P.KIEU); let n = 0, xau = []; for (const a of K) for (const b of K) for (const [w, h] of [[3000, 2400], [3600, 2700], [5200, 3000]]) for (const r of [700, 1000]) { n++; const e = P.dung(sp([[a, r], [b, 0], ['lam', 400]], { rong: w, cao: h })).loi.filter(t => !/tối đa|tối thiểu|vòm rộng quá/.test(t)); if (e.length) xau.push([a, b, w, h, r, e[0]]); } eq(xau, [], `${n} cách phối: không chồng tấm, không quá khổ ván`); }
+{ const K = Object.keys(P.KIEU).filter(k => k !== 'loi'); let n = 0, xau = []; for (const a of K) for (const b of K) for (const [w, h] of [[3000, 2400], [3600, 2700], [5200, 3000]]) for (const r of [700, 1000]) { n++; const e = P.dung(sp([[a, r], [b, 0], ['lam', 400]], { rong: w, cao: h })).loi.filter(t => !/tối đa|tối thiểu|vòm rộng quá/.test(t)); if (e.length) xau.push([a, b, w, h, r, e[0]]); } eq(xau, [], `${n} cách phối: không chồng tấm, không quá khổ ván`); }
 
 const DIST = path.join(__dirname, '..', 'dist'), EXT = path.join(DIST, 'extension'), MOCK = fs.readFileSync(path.join(__dirname, 'mock-chenfeng.html'), 'utf8');
 async function chay() {
@@ -67,7 +67,18 @@ async function chay() {
     await mo(); await nut('Vách đầu giường').click(); await nut('Vòm gỗ viền đèn').click();
     { const n = await page.evaluate(() => window.__MOCK_HOI__.length); await U.locator('#ve').click(); await hoi(n + 1); await diem('0,0,0'); await hoi(n + 2); await diem('3000,0,0'); await page.waitForFunction(() => /Đã vẽ vách VDG1/.test(document.querySelector('#mncf-host').shadowRoot.querySelector('.status').textContent), null, { timeout: 60000 }).catch(() => 0);
       const r = await H.locator('.report').innerText(); ok(/Đã vẽ vách VDG1/.test(r), 'vẽ vách vòm', r); ok(/chỉ cách nhau 3000/.test(r), 'tường ngắn hơn vách: nhắc', r); }
-    await mo(); eq(await U.locator('#ma').getAttribute('placeholder'), 'VDG2', 'vách kế tiếp tự đánh số'); await page.keyboard.press('Escape'); ok(!(await U.locator('.khung').isVisible()), 'Esc đóng màn hình');
+    // (1.48.0) vách phòng thờ: tấm hoa văn không khung, lối đi, nút khung đố, đổi hoa văn, DXF, vẽ
+    await mo(); await nut('Vách phòng thờ').click(); ok(await U.locator('.m').count() === 3 && await U.locator('#ve').isEnabled(), 'vách phòng thờ: dựng sẵn ba mảng'); ok(!/Lỗi/.test(await U.locator('#bao').innerText()), 'hình 3D tấm hoa văn dựng được', await U.locator('#bao').innerText());
+    if (process.env.CHUP) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.CHUP + '-tho.png' }); }
+    ok(await nut('Không khung').getAttribute('aria-pressed') === 'true', 'mặc định không khung'); { const so = async () => parseInt(await U.locator('#kq').innerText(), 10), a = await so(); await nut('Có khung đố').click(); ok(await so() > a, 'bật khung đố: thêm tấm', [a, await so()]); await nut('Không khung').click(); ok(await so() === a, 'tắt khung đố: như cũ'); }
+    await U.locator('.m').nth(0).click(); await U.locator('#hoa button').filter({ hasText: 'Đồng tiền' }).click(); eq(await U.locator('#hoa [aria-pressed=true]').innerText().then(t => t.trim()), 'Đồng tiền', 'đổi hoa văn');
+    await U.locator('#h_nan').fill('5'); ok(await U.locator('#ve').isDisabled() && /mảnh quá/.test(await U.locator('#bao').innerText()), 'nan mảnh: báo, khoá nút Vẽ'); await U.locator('#h_nan').fill('18'); ok(await U.locator('#ve').isEnabled(), 'nan 18: vẽ được');
+    if (process.env.CHUP) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.CHUP + '-tho2.png' }); }
+    { const [tep] = await Promise.all([page.waitForEvent('download'), U.locator('#dxf').click()]), D = fs.readFileSync(await tep.path(), 'utf8'); ok(/_hoa-van\.dxf$/.test(tep.suggestedFilename()) && /THUNG/.test(D) && /EOF\s*$/.test(D), 'tải DXF'); }
+    { const n = await page.evaluate(() => window.__MOCK_HOI__.length); await U.locator('#ve').click(); await hoi(n + 1); await diem('0,9000,0'); await hoi(n + 2); await diem('4000,9000,0'); await page.waitForFunction(() => /vách VPT1/.test(document.querySelector('#mncf-host').shadowRoot.querySelector('.status').textContent), null, { timeout: 60000 }).catch(() => 0);
+      const r = await H.locator('.report').innerText(); ok(/Đã vẽ vách VPT1/.test(r) && !/chưa đúng/.test(r), 'vẽ vách phòng thờ', r); }
+    await mo(); await nut('Vách đầu giường').click(); await nut('Vòm gỗ viền đèn').click(); await page.keyboard.press('Escape'); await U.locator('#dong').click({ timeout: 2000 }).catch(() => 0); await mo();
+    eq(await U.locator('#ma').getAttribute('placeholder'), 'VDG2', 'vách kế tiếp tự đánh số'); await page.keyboard.press('Escape'); ok(!(await U.locator('.khung').isVisible()), 'Esc đóng màn hình');
     await page.reload(); await page.waitForFunction(() => window.MNCF && window.MNCF.app); if (await H.locator('.launch').isVisible()) await H.locator('.launch').click(); await mo(); ok(/Vòm/.test(await U.locator('.m').nth(1).innerText()), 'tải lại trang: nhớ vách đang phối');
     eq(errs, [], 'không lỗi nào lọt ra trang');
   } finally { await ctx.close(); fs.rmSync(dir, { recursive: true, force: true }); }

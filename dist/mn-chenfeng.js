@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ tủ vào Chenfeng — v1.46.1 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
+/* Một Nhà · Vẽ tủ vào Chenfeng — v1.48.0 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
 ;(function(){
 /*!
  * mncf-core.js — Một Nhà · Vẽ tủ vào Chenfeng
@@ -14,7 +14,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.46.1';
+  const VERSION = '1.48.0';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -15077,13 +15077,105 @@
 })(typeof self !== 'undefined' ? self : this);
 
 /*!
+ * mncf-hoa.js — Một Nhà · Hoa văn cắt CNC thủng (bản 1.48.0 — anh Thanh 26/12/2026: "chức năng vẽ vách CNC hoặc phòng thờ").
+ * HÀM THUẦN: cỡ tấm → danh sách ô thủng, mỗi ô là đường kín [[x, y, bulge]…] ngược chiều kim đồng hồ, gốc ở góc trái dưới của tấm.
+ * Phần gỗ còn lại (viền + nan) luôn liền một khối: không ô nào chứa mảnh rời bên trong. [CĐ] = số tạm đặt, chưa hỏi xưởng.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MNCFHoa = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const DAO = 6, NAN_MIN = 10;   // [CĐ] dao phay Ø6; nan mảnh nhất 10
+  const r3 = (v) => Math.round(v * 1000) / 1000 + 0, mod = (a, b) => ((a % b) + b) % b;
+  // Kiểu trên lưới vuông: ngang(i, j) = có nan từ nút (i, j) sang (i + 1, j) không; dung(i, j) = từ (i, j) lên (i, j + 1). boi = số ô phải là bội của
+  const HOA = {
+    van: { ten: 'Chữ vạn', o: 50, boi: [2, 2],
+      // chiều 卍 khi nhìn mặt trước (tay trên gập trái, tay phải gập lên)
+      ngang: (i, j) => { i = -i - 1; const J = Math.floor(j / 2), P = Math.floor(i / 2); return mod(j, 2) ? mod(P + J, 2) === 0 : mod((mod(i, 2) ? P + 1 : P) + J, 2) === 0 },
+      dung: (i, j) => { i = -i; const P = Math.floor(i / 2), J = Math.floor(j / 2); return mod(i, 2) ? mod(P + J + 1, 2) === 0 : mod(P + (mod(j, 2) ? J + 1 : J), 2) === 0 } },
+    long: { ten: 'Ô lồng', o: 50, boi: [4, 4], ngang: (i, j) => { const a = mod(i, 4), b = mod(j, 4); return !b || (b === 2 ? a === 0 || a === 3 : a === 1 || a === 2) }, dung: (i, j) => HOA.long.ngang(j, i) },
+    dan: { ten: 'Nan đan', o: 60, boi: [2, 2], ngang: (i, j) => !mod(j, 2) || !mod(Math.floor(i / 2) + Math.floor(j / 2), 2), dung: (i, j) => !mod(i, 2) || !!mod(Math.floor(i / 2) + Math.floor(j / 2), 2) },
+    gach: { ten: 'Ô so le', o: 60, boi: [4, 1], ngang: () => true, dung: (i, j) => mod(i, 4) === (mod(j, 2) ? 2 : 0) },
+    song: { ten: 'Song đứng', o: 45, boi: [1, 6], ngang: (i, j) => !mod(j, 6), dung: () => true },
+    tien: { ten: 'Đồng tiền', o: 140, vuong: 1 },
+    cheo: { ten: 'Mắt cáo', o: 130 },
+  };
+  /** opt = { nan, vien (trái phải), vien_d (trên dưới, mặc định = vien), o: cỡ ô }. @returns {{ lo, nan, o: [rộng ô, cao ô], hep: bề hẹp nhất của ô thủng, vien: [ngang, dọc], loi }} */
+  function hoa(ma, w, h, opt) {
+    const K = HOA[ma], q = { vien: +(opt && opt.vien) || 80, nan: +(opt && opt.nan) || 15, o: +(opt && opt.o) || 0 }, vd = +(opt && opt.vien_d) || q.vien, b = q.nan, o = +q.o || (K && K.o), ra = { lo: [], loi: '', nan: b, hep: 0 };
+    if (!K) return Object.assign(ra, { loi: 'Không có kiểu hoa văn này.' });
+    if (!(b >= NAN_MIN)) return Object.assign(ra, { loi: `Nan ${b} mảnh quá, tối thiểu ${NAN_MIN}.` });
+    if (!(q.vien >= 30)) return Object.assign(ra, { loi: 'Viền tối thiểu 30.' });
+    const iw = w - 2 * q.vien, ih = h - 2 * vd, [bx, by] = K.boi || [1, 1];
+    if (iw < bx * (b + DAO) || ih < by * (b + DAO)) return Object.assign(ra, { loi: 'Tấm nhỏ quá so với viền, không còn chỗ cho hoa văn.' });
+    const nx = bx * Math.max(1, Math.round(iw / (bx * o))), u = iw / nx, ny = by * Math.max(1, K.vuong ? Math.floor(ih / u + 1e-6) : Math.round(ih / (by * u))), v = K.vuong ? u : ih / ny;
+    if (K.vuong && u > ih) return Object.assign(ra, { loi: 'Ô hoa văn lớn hơn tấm, giảm cỡ ô.' });
+    const X0 = q.vien, Y0 = (h - ny * v) / 2, V = (x, y, c = 0) => [r3(X0 + x), r3(Y0 + y), Math.round(c * 1e6) / 1e6];
+    ra.o = [r3(u), r3(v)]; ra.vien = [r3(X0), r3(Y0)];
+    if (ma === 'tien') {   // vòng tròn tâm ở nút lưới, 4 vòng gặp nhau giữa ô: múi cánh hoa + ô bốn cạnh lõm
+      const s = u, R = s / Math.SQRT2, r = R - b / 2, k = R + b / 2; ra.hep = Math.min(2 * r - s, 2 * (s - k));
+      if (ra.hep >= DAO) {
+        const t2 = (g) => Math.tan(g / 4), c = Math.sqrt(r * r - s * s / 4), bm = t2(2 * Math.asin(c / r)), W = nx * s, H = ny * s;
+        // múi giữa hai tâm kề nhau; ở mép thì tâm nằm trên mép nên múi chỉ còn nửa
+        const mui = (cx, cy, dx, dy, nua) => { const P = (a, d) => [cx + a * dx - d * dy, cy + a * dy + d * dx]; if (!nua) ra.lo.push([V(...P(0, -c), bm), V(...P(0, c), bm)]);
+          else { const e = r - s / 2, g = Math.asin(c / r); ra.lo.push([V(...P(0, 0), 0), V(...P(e, 0), t2(g)), V(...P(0, c), t2(g)), V(...P(-e, 0), 0)]) } };
+        for (let i = 0; i < nx; i++) for (let j = 0; j <= ny; j++) mui((i + 0.5) * s, j ? j * s : 0, j === ny ? -1 : 1, 0, !j || j === ny);
+        for (let j = 0; j < ny; j++) for (let i = 0; i <= nx; i++) mui(i * s, (j + 0.5) * s, 0, i ? 1 : -1, !i || i === nx);
+        // ô bốn cạnh lõm quanh mỗi tâm; nằm ở mép / góc thì còn nửa / một phần tư
+        const t = (s - Math.sqrt(2 * k * k - s * s)) / 2, d = s - k, gv = Math.atan2(t, s - t), bv = -t2(gv);
+        for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+          const cx = i * s, cy = j * s, goc = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, e]) => cx + a * t > -1e-6 && cx + a * t < W + 1e-6 && cy + e * t > -1e-6 && cy + e * t < H + 1e-6);
+          const M = [[d, 0], [0, d], [-d, 0], [0, -d]], G = [[t, t], [-t, t], [-t, -t], [t, -t]], p = [], co = goc.filter(Boolean).length;
+          let q0 = co === 4 ? 0 : goc.findIndex((g, e) => g && !goc[(e + 3) % 4]);
+          for (let e = 0; e < co; e++) { const f = (q0 + e) % 4; p.push(V(cx + M[f][0], cy + M[f][1], bv), V(cx + G[f][0], cy + G[f][1], bv)); }
+          if (co < 4) { const f = (q0 + co) % 4; p.push(V(cx + M[f][0], cy + M[f][1])); if (co === 1) p.push(V(cx, cy)); }
+          ra.lo.push(p);
+        }
+      }
+    } else if (ma === 'cheo') {   // nan chéo hai chiều qua góc và giữa mỗi ô
+      const L = Math.hypot(u, v), a = u / 2 - (b * L) / (2 * v), e = v / 2 - (b * L) / (2 * u); ra.hep = Math.min((2 * a * e) / Math.hypot(a, e), a, e);
+      if (ra.hep >= DAO) {
+        for (let i = 0; i < nx; i++) for (let j = 0; j <= ny; j++) { const x = (i + 0.5) * u, y = j * v; ra.lo.push([V(x + a, y), j < ny && V(x, y + e), V(x - a, y), j > 0 && V(x, y - e)].filter(Boolean)) }
+        for (let j = 0; j < ny; j++) for (let i = 0; i <= nx; i++) { const x = i * u, y = (j + 0.5) * v; ra.lo.push([i < nx && V(x + a, y), V(x, y + e), i > 0 && V(x - a, y), V(x, y - e)].filter(Boolean)) }
+      }
+    } else {   // lưới vuông: tô bản đồ gỗ / thủng rồi đi quanh từng ô thủng
+      ra.hep = Math.min(u, v) - b;
+      if (ra.hep >= DAO) {
+        const nX = 2 * nx + 1, nY = 2 * ny + 1, go = (i, j) => { if (i < 0 || j < 0 || i >= nX || j >= nY) return true; const I = i >> 1, J = j >> 1;
+          const ng = (a, c) => c === 0 || c === ny ? a >= 0 && a < nx : a >= 0 && a < nx && !!K.ngang(a, c), du = (a, c) => a === 0 || a === nx ? c >= 0 && c < ny : c >= 0 && c < ny && !!K.dung(a, c);
+          if (i % 2 && j % 2) return false; if (i % 2) return ng(I, J); if (j % 2) return du(I, J); return ng(I, J) || ng(I - 1, J) || du(I, J) || du(I, J - 1) };
+        const G = Array.from({ length: nX * nY }, (_, m) => go(m % nX, Math.floor(m / nX))), S = (i, j) => i < 0 || j < 0 || i >= nX || j >= nY || G[j * nX + i];
+        const cx = (i) => (i >> 1) * u + (i % 2 ? b / 2 : -b / 2), cy = (j) => (j >> 1) * v + (j % 2 ? b / 2 : -b / 2), xem = new Uint8Array(nX * nY);
+        // nan mép ngoài nằm trong viền: nửa nan ở mép thuộc viền, nên ô sát mép vẫn cách mép vùng nửa nan
+        for (let m = 0; m < G.length; m++) { if (G[m] || xem[m]) continue; const st = [m], ke = new Map(); xem[m] = 1;
+          while (st.length) { const c = st.pop(), i = c % nX, j = (c - i) / nX;
+            for (const [di, dj, a, d] of [[0, -1, [i, j], [i + 1, j]], [1, 0, [i + 1, j], [i + 1, j + 1]], [0, 1, [i + 1, j + 1], [i, j + 1]], [-1, 0, [i, j + 1], [i, j]]]) { const e = i + di, f = j + dj; if (S(e, f)) ke.set(a.join(), d); else if (!xem[f * nX + e]) { xem[f * nX + e] = 1; st.push(f * nX + e) } } }
+          const dau = ke.keys().next().value, p = []; let c = dau; const tong = ke.size; let dem = 0; do { p.push(c.split(',').map(Number)); c = ke.get(c).join(); dem++ } while (c !== dau && dem <= tong);
+          if (dem !== tong) { ra.loi = 'Hoa văn có mảnh rời.'; ra.lo = []; return ra }
+          ra.lo.push(p.filter((g, i) => { const t = p[(i + p.length - 1) % p.length], s = p[(i + 1) % p.length]; return (g[0] - t[0]) * (s[1] - g[1]) !== (g[1] - t[1]) * (s[0] - g[0]) }).map(([i, j]) => V(cx(i), cy(j)))) }
+      }
+    }
+    if (!(ra.hep >= DAO)) { ra.lo = []; ra.loi = `Ô thủng hẹp hơn dao Ø${DAO}: tăng cỡ ô hoặc giảm nan.` }
+    ra.hep = r3(ra.hep); return ra;
+  }
+  /** DXF R12: mỗi tấm một đường bao (lớp BAO) + các ô thủng (lớp THUNG), xếp cạnh nhau. ds = [{ ten, w, h, lo }] */
+  function dxf(ds) {
+    const L = ['0', 'SECTION', '2', 'ENTITIES'], ve = (lop, p, dx) => { L.push('0', 'POLYLINE', '8', lop, '66', '1', '70', '1', '10', '0', '20', '0', '30', '0'); for (const [x, y, c] of p) L.push('0', 'VERTEX', '8', lop, '10', String(r3(x + dx)), '20', String(y), '30', '0', '42', String(c || 0)); L.push('0', 'SEQEND', '8', lop) };
+    let x = 0; for (const t of ds) { ve('BAO', [[0, 0], [t.w, 0], [t.w, t.h], [0, t.h]], x); for (const p of t.lo) ve('THUNG', p, x); L.push('0', 'TEXT', '8', 'TEN', '10', String(r3(x)), '20', '-60', '30', '0', '40', '30', '1', t.ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')); x += t.w + 100 }
+    return L.concat('0', 'ENDSEC', '0', 'EOF', '').join('\r\n');
+  }
+  return { HOA, hoa, dxf, DAO, NAN_MIN };
+});
+
+/*!
  * mncf-phoi.js — Một Nhà · Phối vách (bản 1.44.0 — anh Thanh 26/12/2026: "chọn kiểu vách rồi bấm tự nhảy ra … sắp xếp kiểu tủ cánh kính").
  * HÀM THUẦN: chạy được trong Node (require) lẫn trình duyệt (MNCFPhoi). Không đụng DOM.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mncf-core.js'));
-  else root.MNCFPhoi = factory(root.MNCFCore);
-})(typeof self !== 'undefined' ? self : this, function (C) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mncf-core.js'), require('./mncf-hoa.js'));
+  else root.MNCFPhoi = factory(root.MNCFCore, root.MNCFHoa);
+})(typeof self !== 'undefined' ? self : this, function (C, Hoa) {
   'use strict';
 /**
  * Phối vách: danh sách MẢNG từ trái sang phải → tấm thật (toạ độ mm, tường ở y = 0, người xem ở y âm).
@@ -15095,16 +15187,24 @@ const tao = (chuan) => {
   const TU = C.MAU_TU.find((m) => m.cao_duoi).ma, NEN = C.apMau(C.apMau(chuan || C.DEFAULT_SPEC, TU), TU); NEN.khau = C.normalize(C.DEFAULT_SPEC).khau
   const S = C.apMau(NEN, 'V2800-1200'), T = S.van.t, KD = S.van.kho_dai, KR = S.van.kho_rong, XR = S.vach.xuong_rong, XC = S.vach.xuong_cach, KH = S.vach.khe
   const H1 = 2400, DEM_LUI = 40, HO_DEN = 15, SAU_TU = 350, CAO_TU_DUOI = 700, NI_CAO = 1150, MUI = 230, LAM_SAU = 40, LAM_HO = 25, KE_CAO = 260, KE_Z = 250, KE_SAU = 400, KHE_KINH = 2   // [CĐ]
+  const DO_SAU = 80, CUA_CAO = 2200   // [CĐ] vách phòng thờ: đố khung sâu 80, lối đi cao 2200
   const KIEU = {
     go: { ten: 'Gỗ phẳng', min: 200 }, nen: { ten: 'Sơn / nền sáng', min: 200 }, da: { ten: 'Vân đá, viền đèn', min: 500 }, lam: { ten: 'Lam gỗ', min: 200 }, ni: { ten: 'Bọc nỉ', min: 400 }, vom: { ten: 'Vòm gỗ, viền đèn', min: 700, max: 2300 },
-    ke: { ten: 'Kệ mở có đèn', min: 300, max: 1800, tu: 1 }, kinh: { ten: 'Tủ cánh kính', min: 300, max: 1800, tu: 1 }, kin: { ten: 'Tủ cánh kín', min: 300, max: 1800, tu: 1 } }
+    ke: { ten: 'Kệ mở có đèn', min: 300, max: 1800, tu: 1 }, kinh: { ten: 'Tủ cánh kính', min: 300, max: 1800, tu: 1 }, kin: { ten: 'Tủ cánh kín', min: 300, max: 1800, tu: 1 },
+    cnc: { ten: 'Hoa văn CNC', min: 300 }, loi: { ten: 'Lối đi', min: 600, max: 2400 } }   // (1.48.0) mncf-hoa.js; lối đi chỉ có ở vách phòng thờ
   const MAU = [   // mẫu dựng sẵn; rong 0 = tự chia phần còn lại
     { ma: 'TV-DA', loai: 'tivi', ten: 'Đá sáng, tủ kính', vung: [['lam', 850], ['da', 0], ['kinh', 800]] },
     { ma: 'TV-CAN', loai: 'tivi', ten: 'Cân hai tủ kính', vung: [['kinh', 700], ['go', 0], ['kinh', 700]] },
     { ma: 'TV-LAM', loai: 'tivi', ten: 'Lam và nền sáng', vung: [['nen', 0], ['lam', 1000], ['ke', 600]] },
     { ma: 'DG-NI', loai: 'giuong', ten: 'Nỉ múi, lam hai bên', vung: [['lam', 520], ['ni', 0], ['lam', 520]] },
     { ma: 'DG-VOM', loai: 'giuong', ten: 'Vòm gỗ viền đèn', vung: [['nen', 0], ['vom', 2200], ['nen', 0]] },
-    { ma: 'DG-KINH', loai: 'giuong', ten: 'Nỉ, tủ kính một bên', vung: [['go', 500], ['ni', 0], ['kinh', 800]] }]
+    { ma: 'DG-KINH', loai: 'giuong', ten: 'Nỉ, tủ kính một bên', vung: [['go', 500], ['ni', 0], ['kinh', 800]] },
+    { ma: 'TV-CNC', loai: 'tivi', ten: 'Đá sáng, hoa văn CNC', vung: [['cnc', 700, 'dan'], ['da', 0], ['cnc', 700, 'dan']] },
+    { ma: 'DG-CNC', loai: 'giuong', ten: 'Nỉ, hoa văn hai bên', vung: [['cnc', 600, 'tien'], ['ni', 0], ['cnc', 600, 'tien']] },
+    { ma: 'PT-VAN', loai: 'tho', ten: 'Chữ vạn, lối giữa', vung: [['cnc', 0, 'van'], ['loi', 1200, 'van'], ['cnc', 0, 'van']] },
+    { ma: 'PT-TIEN', loai: 'tho', ten: 'Đồng tiền, lối giữa', vung: [['cnc', 0, 'tien'], ['loi', 1200, 'tien'], ['cnc', 0, 'tien']] },
+    { ma: 'PT-LONG', loai: 'tho', ten: 'Ô lồng, lối một bên', vung: [['cnc', 0, 'long'], ['loi', 900, 'long']] },
+    { ma: 'PT-KIN', loai: 'tho', ten: 'Kín cả vách', vung: [['cnc', 0, 'van']] }]
   const r1 = (v) => Math.round(v * 1000) / 1000
   const cn = (a, b, c, d) => [[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]]
   function duong(p, n = 32) { const ra = []; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; ra.push([a[0], a[1]]); if (!a[2]) return
@@ -15148,6 +15248,21 @@ const tao = (chuan) => {
         for (let i = 0; i + 1 < cot.length; i++) { const u = cot[i] + XR / 2, v = cot[i + 1] - XR / 2; if (v - u < 40) continue; const n = Math.max(1, Math.ceil((hi - lo - XR) / XC)); for (let k = 0; k <= n; k++) { const z = lo + XR / 2 + (k * (hi - lo - XR)) / n; xuong('Xương ngang', u, v, z - XR / 2, z + XR / 2, 0) } }
       })
     }
+    // (1.48.0) tấm cắt CNC: hoa văn cân giữa tấm; toạ độ ô thủng tính từ góc trái dưới của chính tấm đó
+    const tamHoa = (v, i, a, b, z0, z1, y1) => { const w = r1(b - a), h = r1(z1 - z0), vien = v.vien || 80; if (h < 240) return op('Tấm trơn', cn(a, b, z0, z1), y1, 'go')   // dải thấp quá: để trơn, hoa văn bị bẹp
+      const q = Hoa.hoa(v.hoa || 'van', w, h, { nan: v.nan || undefined, o: v.o || undefined, vien, vien_d: Math.min(vien, Math.max(40, h * 0.2)) })
+      if (q.loi) { ra.loi.push(`Mảng ${i + 1} (tấm ${Math.round(w)} × ${Math.round(h)}): ${q.loi}`); return } op('Tấm hoa văn', cn(a, b, z0, z1), y1, 'go'); const t = ra.tam[ra.tam.length - 1]; t.lo = q.lo; t.w = w; t.h = h }
+    // khung bao đứng tự do: hai đố ngoài suốt cao, thanh trên + dưới lọt giữa, đố giữa chia tấm; tấm nằm giữa bề sâu đố
+    const khungBao = (v, i, a, b, z0, z1, ma) => { const ho = b - a - 2 * T, n = Math.max(1, Math.ceil((ho + T) / (KR + T))), w = (ho - (n - 1) * T) / n, th = (ten, type, x0, x1, u, z) => ra.tam.push({ ten, loai: 'do', type, x0, x1, y0: -DO_SAU, y1: 0, z0: u, z1: z, mau: 'go' })
+      th('Đố đứng', 1, a, a + T, z0, z1); th('Đố đứng', 1, b - T, b, z0, z1); th('Thanh dưới', 0, a + T, b - T, z0, z0 + T); th('Thanh trên', 0, a + T, b - T, z1 - T, z1)
+      for (let j = 0; j < n; j++) { const q = a + T + j * (w + T); if (j) th('Đố giữa', 1, q - T, q, z0 + T, z1 - T); tamHoa(v, i, q, q + w, z0 + T, z1 - T, -(DO_SAU - T) / 2) }
+      ra.phu_kien.push({ ten: 'Khung vách CNC', sl: 1, ghi_chu: `${ma}. ${Math.round(b - a)} × ${Math.round(z1 - z0)}, đố sâu ${DO_SAU}. Bắt vít xuyên đố vào cạnh tấm; ke sàn, trần, tường theo xưởng.` }) }
+    // không khung: chỉ tấm hoa văn; tấm trên lối đi nằm ngang, để liền nếu lọt khổ ván
+    const tamTran = (v, i, a, b, z0, z1, ma) => { const ds = b - a <= KD && z1 - z0 <= KR ? [[a, b]] : chia(a, b); for (const [p, q] of ds) tamHoa(v, i, p, q, z0, z1, 0)
+      ra.phu_kien.push({ ten: 'Ke bắt vách CNC', sl: ds.length, ghi_chu: `${ma}. ${ds.length} tấm cao ${Math.round(z1 - z0)}, không khung. Số ke và cách bắt sàn, trần, tường theo xưởng.` }) }
+    if (sp.loai !== 'tho' && sp.vung.some((v) => v.kieu === 'loi')) { ra.loi.push('Lối đi chỉ có ở vách phòng thờ.'); return ra }
+    if (sp.loai === 'tho' && sp.vung.some((v) => v.kieu !== 'cnc' && v.kieu !== 'loi')) { ra.loi.push('Vách phòng thờ đứng tự do: chỉ dùng mảng hoa văn CNC và lối đi.'); return ra }
+    if (sp.loai === 'tho' && !sp.vung.some((v) => v.kieu === 'cnc')) { ra.loi.push('Vách phòng thờ cần ít nhất một mảng hoa văn.'); return ra }
     let x = 0; const k0 = 1.5
     sp.vung.forEach((v, i) => {
       const w = c.rong[i], K = KIEU[v.kieu], xa = x, a = x + (i ? k0 : 0), b = x + w - (i < sp.vung.length - 1 ? k0 : 0), ma = `M${i + 1}`; x = r1(x + w)
@@ -15166,7 +15281,16 @@ const tao = (chuan) => {
           ra.phu_kien.push({ ten: 'Cánh khung nhôm kính (đặt ngoài)', sl: so, ghi_chu: `${ma}. ${r1(kw)} × ${r1(kh)}. Bản lề và lỗ bản lề theo nhà cung cấp, chưa khoan trên hồi.` }) }
         return
       }
+      if (sp.loai === 'tho') {
+        const dat = sp.khung ? khungBao : tamTran; g.truoc = sp.khung ? -DO_SAU : -T   // anh Thanh: "bỏ khung đi nhé" → mặc định chỉ có tấm hoa văn
+        if (v.kieu === 'loi') { const z = +v.cao_loi || CUA_CAO; if (z < 1900 || z > H) return ra.loi.push(`Mảng ${i + 1}: lối đi cao từ 1900 đến ${H}.`)
+          if (H - z >= 250) dat(v, i, a, b, z, H, ma); else if (H - z > 0.5) ra.luu_y.push(`Mảng ${i + 1}: trên lối đi còn hở ${Math.round(H - z)}, thấp quá nên không làm ô hoa văn.`); return }
+        if (!sp.khung) { for (const [z0, z1] of hang) for (const [p, q] of chia(a, b)) dat(v, i, p, q, z0, z1, ma); return }
+        const m = Math.ceil((b - a + k0 * 2) / (KR + 2 * T + k0 * 2)), w1 = (b - a - (m - 1) * 2 * k0) / m
+        for (const [z0, z1] of hang) for (let j = 0; j < m; j++) khungBao(v, i, a + j * (w1 + 2 * k0), a + j * (w1 + 2 * k0) + w1, z0, z1, ma); return
+      }
       const o = chia(a, b); khung(a, b, o)
+      if (v.kieu === 'cnc') { for (const [z0, z1] of hang) for (const [p, q] of o) { op('Tấm nền hoa văn', cn(p, q, z0, z1), -T, 'nen'); tamHoa(v, i, p, q, z0, z1, -2 * T) } g.truoc = -3 * T }
       if (v.kieu === 'go' || v.kieu === 'nen') for (const [z0, z1] of hang) for (const [p, q] of o) op('Tấm ốp', cn(p, q, z0, z1), -T, v.kieu)
       if (v.kieu === 'lam') {
         for (const [z0, z1] of hang) for (const [p, q] of o) op('Tấm nền lam', cn(p, q, z0, z1), -T, 'toi')
@@ -15204,7 +15328,7 @@ const tao = (chuan) => {
         if (tw >= 900) ra.xem.push({ t: 'tivi', x: tam, z: 1320, w: tw, y: m.truoc })
         if (sp.ke !== false && w >= 900) { const n0 = ra.tam.length, so = Math.max(2, Math.round((w - 40) / 600)); tu(m.x0 + 20, w - 40, KE_Z, KE_CAO, KE_SAU, true, [], 0, 'KE', ra, so); for (const t of ra.tam.slice(n0)) { t.y0 += m.truoc; t.y1 += m.truoc }
           ra.xem.push({ t: 'ke', x0: m.x0 + 20, x1: m.x1 - 20, y: m.truoc - KE_SAU, z: KE_Z + KE_CAO }); ra.phu_kien.push({ ten: 'Ke sắt treo kệ', sl: so + 1, ghi_chu: 'KE. Bắt xuyên vách vào tường, vị trí theo xưởng.' }) }
-      } else ra.xem.push({ t: 'giuong', x: tam, y: m.truoc, rong: Math.min(1800, w - 100) })
+      } else if (sp.loai === 'giuong') ra.xem.push({ t: 'giuong', x: tam, y: m.truoc, rong: Math.min(1800, w - 100) })
     }
     kiem(sp, ra); return ra
   }
@@ -15235,7 +15359,9 @@ const tao = (chuan) => {
       const Pos = [r1(t.x0), r1(t.y0 - y), r1(t.z0)], CabinetName = `${sp.ma}-${t.ma || 'V'}`
       if (t.cf) return { ...t.cf, Pos, CabinetName, Color: t.cf.Color || TENMAU.go }
       const s = t.loai === 'xuong' ? '0' : '1', d = t.p ? t.p.map(([a, b, c]) => [a - t.x0, b - t.z0, c]) : cn(0, t.y1 - t.y0, 0, t.z1 - t.z0)
-      return { ...goc, Name: t.ten, BrType: t.type, ContourCurve: d.map(([a, b, c]) => ({ pt: [r1(a), r1(b)], bul: Math.round(c * 1e6) / 1e6 })), Thickness: T, Pos, CabinetName, Color: TENMAU[t.mau], UpSealed: s, DownSealed: s, LeftSealed: s, RightSealed: s }
+      return { ...goc, Name: t.ten, BrType: t.type, ContourCurve: d.map(([a, b, c]) => ({ pt: [r1(a), r1(b)], bul: Math.round(c * 1e6) / 1e6 })), Thickness: T, Pos, CabinetName, Color: TENMAU[t.mau], UpSealed: s, DownSealed: s, LeftSealed: s, RightSealed: s,
+        // ô thủng: rãnh sâu hết ván (cùng khuôn Holes với rãnh hậu, chén bản lề của lõi). CHƯA ĐO trên Chenfeng thật
+        ...(t.lo ? { Holes: t.lo.map((q) => ({ ContourCurve: q.map(([a, b, c]) => ({ pt: [a, b], bul: c })), Thickness: T, Pos: [0, 0, 0] })) } : {}) }
     }) }
   }
   /** Cho bộ điều khiển: dữ liệu nhập + tấm thiết kế (gốc = góc nhỏ nhất: trái – trước – dưới). sau = từ tường tới mặt nhô nhất. */
@@ -15244,10 +15370,12 @@ const tao = (chuan) => {
     return { json, sau: r1(-y), rong: sp.rong, base: ['x0', 'y0', 'z0'].map((k) => r1(Math.min(...ra.tam.map((t) => t[k])) - (k === 'y0' ? y : 0))),
       parts: ra.tam.map((t, i) => ({ ten: json.ModelSpace[i].Name, tu: json.ModelSpace[i].CabinetName, loai: t.lk || 'XUONG', phu: t.phu, khoan: t.khoan || C.KHONG_KHOAN, type: t.type, x0: t.x0, x1: t.x1, y0: t.y0 - y, y1: t.y1 - y, z0: t.z0, z1: t.z1 })) }
   }
-  function bangCat(ra) { const m = new Map(); for (const t of ra.tam) { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type], q = k.filter((_, j) => j !== i).sort((a, b) => b - a).map(r1), key = [t.ten, ...q, r1(k[i]), TENMAU[t.mau], t.p && t.p.some((e) => e[2]) ? 'cắt cong' : ''].join('|'); m.set(key, (m.get(key) || 0) + 1) } return [...m].map(([k, sl]) => [...k.split('|'), sl]) }
+  function bangCat(ra) { const m = new Map(); for (const t of ra.tam) { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type], q = k.filter((_, j) => j !== i).sort((a, b) => b - a).map(r1), key = [t.ten, ...q, r1(k[i]), TENMAU[t.mau], t.p && t.p.some((e) => e[2]) ? 'cắt cong' : t.lo ? `cắt CNC ${t.lo.length} ô thủng` : ''].join('|'); m.set(key, (m.get(key) || 0) + 1) } return [...m].map(([k, sl]) => [...k.split('|'), sl]) }
   const m2 = (ra) => ra.tam.reduce((s, t) => { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type]; return s + k.filter((_, j) => j !== i).reduce((a, b) => a * b) }, 0) / 1e6
-  const tuMau = (ma) => { const m = MAU.find((q) => q.ma === ma); return { ma: m.ma, loai: m.loai, rong: 4000, cao: 2700, vung: m.vung.map(([kieu, rong]) => ({ kieu, rong })) } }
-  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T }
+  const tuMau = (ma) => { const m = MAU.find((q) => q.ma === ma); return { ma: m.ma, loai: m.loai, rong: 4000, cao: 2700, vung: m.vung.map(([kieu, rong, hoa]) => (hoa ? { kieu, rong, hoa } : { kieu, rong })) } }
+  const hinhHoa = (ma) => Hoa.hoa(ma, 300, 300, { vien: 30, nan: 12, o: Hoa.HOA[ma].vuong || ma === 'cheo' ? 120 : 40 }).lo.map((q) => duong(q, 6))   // hình nhỏ trên nút chọn
+  const dxfHoa = (sp, ra) => Hoa.dxf(ra.tam.filter((t) => t.lo).map((t, i) => ({ ten: `${sp.ma}-${i + 1} ${t.w}x${t.h}`, w: t.w, h: t.h, lo: t.lo })))
+  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T, HOA: Hoa.HOA, dxfHoa, hinhHoa, CUA_CAO }
 }
   return { tao }
 });
@@ -19651,7 +19779,7 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
 <div class="dau"><h1>Phối vách</h1><button class="dong" id="dong">Đóng</button></div><div class="hai" id="loai"></div><div><h2>Kiểu dựng sẵn</h2><div class="hai" id="mau"></div></div>
 <div class="hai"><label>Rộng (mm)<input type="number" id="rong" step="10"></label><label>Cao (mm)<input type="number" id="cao" step="10"></label></div>
 <label>Tên vách<input type="text" id="ma" maxlength="16"></label><div id="mang"></div><div><h2>Màu gỗ</h2><div class="ba" id="go"></div></div>
-<div class="cuoi"><div id="bao"></div><p class="kq" id="kq" style="margin:0 0 8px"></p><button class="nut chinh" id="ve" style="width:100%">Vẽ vào Chenfeng</button><button class="nut" id="xuat" style="width:100%;margin-top:8px">Tải bản vẽ cho Chenfeng</button><button class="nut" id="cat" style="width:100%;margin-top:8px">Tải bảng cắt và phụ kiện</button></div></aside>
+<div class="cuoi"><div id="bao"></div><p class="kq" id="kq" style="margin:0 0 8px"></p><button class="nut chinh" id="ve" style="width:100%">Vẽ vào Chenfeng</button><button class="nut" id="xuat" style="width:100%;margin-top:8px">Tải bản vẽ cho Chenfeng</button><button class="nut" id="cat" style="width:100%;margin-top:8px">Tải bảng cắt và phụ kiện</button><button class="nut" id="dxf" style="width:100%;margin-top:8px" hidden>Tải DXF tấm hoa văn</button></div></aside>
 `
   /** tc = { chuan: thông số bảng (Chuẩn xưởng), ve(banVe, sp) → Promise {ok} | null khi ngoài Chenfeng, dong() }. Trả { mo, an, dangMo }. */
   root.MNCFPhoiUI = function (tc) {
@@ -19663,9 +19791,9 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
     // không để lỗi nào lọt ra trang: Chenfeng nghe window.onerror rồi gửi báo cáo kèm bản sao bản vẽ về máy chủ của họ
     const chac = (f) => function (...a) { try { return f.apply(this, a) } catch (e) { try { const b = $('#bao'); b.className = 'bao'; b.textContent = 'Lỗi: ' + (e && e.message || e) } catch (e2) { /* bỏ qua */ } } }
     function luu() { try { root.localStorage.setItem(LS, JSON.stringify({ sp, kieu, go })) } catch (e) { /* không lưu được thì thôi */ } }
-    function nap() { try { const j = JSON.parse(root.localStorage.getItem(LS) || 'null'), q = j && j.sp; if (!q || !/^(tivi|giuong)$/.test(q.loai) || !Array.isArray(q.vung) || !q.vung.length || q.vung.length > 8 || !q.vung.every((v) => P.KIEU[v.kieu] && isFinite(v.rong))) return
-      sp = { ma: String(q.ma || ''), ten: String(q.ten || ''), loai: q.loai, rong: Number(q.rong) || 4000, cao: Number(q.cao) || 2700, vung: q.vung.map((v) => ({ kieu: v.kieu, rong: Math.max(0, Number(v.rong) || 0) })) }; kieu = String(j.kieu || ''); if (/^(oc|soi|khoi)$/.test(j.go)) go = j.go; chon = 0 } catch (e) { /* hỏng thì dùng mẫu đầu */ } }
-    const tenMoi = () => { const d = sp.loai === 'tivi' ? 'VTV' : 'VDG'; return d + ((tc.dem ? tc.dem(d) : 0) + 1) }
+    function nap() { try { const j = JSON.parse(root.localStorage.getItem(LS) || 'null'), q = j && j.sp; if (!q || !/^(tivi|giuong|tho)$/.test(q.loai) || !Array.isArray(q.vung) || !q.vung.length || q.vung.length > 8 || !q.vung.every((v) => P.KIEU[v.kieu] && isFinite(v.rong))) return
+      sp = { ma: String(q.ma || ''), ten: String(q.ten || ''), loai: q.loai, rong: Number(q.rong) || 4000, cao: Number(q.cao) || 2700, ...(q.khung ? { khung: 1 } : {}), vung: q.vung.map((v) => { const e = { kieu: v.kieu, rong: Math.max(0, Number(v.rong) || 0) }; if (P.HOA[v.hoa]) e.hoa = v.hoa; for (const n of ['o', 'nan', 'vien', 'cao_loi']) if (Number(v[n]) > 0) e[n] = Number(v[n]); return e }) }; kieu = String(j.kieu || ''); if (/^(oc|soi|khoi)$/.test(j.go)) go = j.go; chon = 0 } catch (e) { /* hỏng thì dùng mẫu đầu */ } }
+    const tenMoi = () => { const d = ({ tivi: 'VTV', giuong: 'VDG', tho: 'VPT' })[sp.loai]; return d + ((tc.dem ? tc.dem(d) : 0) + 1) }
     let sp = P.tuMau('TV-DA'), chon = 1, kieu = 'TV-DA', go = 'oc', ra; nap()
     const GO = { oc: ['Óc chó', '#6b4529', '#3f2616', '#8d6240'], soi: ['Sồi sáng', '#c4a076', '#a27c52', '#dcc09a'], khoi: ['Sồi khói', '#6f6155', '#50443a', '#8b7c6d'] }
     T = root.MNCF3D_TAO()
@@ -19687,6 +19815,8 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
     function uv(g, dx) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)) > 0.7 ? p.getZ(i) : p.getX(i), b = Math.abs(n.getY(i)) > 0.7 ? p.getZ(i) : p.getY(i); u.setXY(i, a / 1.1 + dx, b / 2.6 + dx * 0.7) } return g }
     function hop(x0, x1, y0, y1, z0, z1, m, bong = true) { const g = uv(new T.BoxGeometry((x1 - x0) * k, (z1 - z0) * k, (y1 - y0) * k), m === V.go ? ((x0 * 7 + z0 * 3) % 1000) * k : (x0 + x1) / 2 * k / 1.1), e = new T.Mesh(g, m); e.position.set((x0 + x1) / 2 * k, (z0 + z1) / 2 * k, -(y0 + y1) / 2 * k); e.castShadow = bong; e.receiveShadow = true; G.add(e); return e }
     function tam(t) { const m = V[t.mau] || V.go; if (t.loai === 'ni') { const r = 26, s = new T.Shape(), a = t.x0 + 1, b = t.x1 - 1; s.moveTo((a + r) * k, (t.z0 + r) * k); s.lineTo((b - r) * k, (t.z0 + r) * k); s.lineTo((b - r) * k, (t.z1 - r) * k); s.lineTo((a + r) * k, (t.z1 - r) * k); const g = new T.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.024, bevelSize: 0.026, bevelSegments: 5 }), e = new T.Mesh(g, m); e.position.z = -t.y1 * k; e.castShadow = e.receiveShadow = true; G.add(e); return }
+      if (t.lo) { const s = new T.Shape([[0, 0], [t.w, 0], [t.w, t.h], [0, t.h]].map(([x, z]) => new T.Vector2(x * k, z * k))); for (const q of t.lo) s.holes.push(new T.Shape(P.duong(q, 10).map(([x, z]) => new T.Vector2(x * k, z * k))))
+        const e = new T.Mesh(uv(new T.ExtrudeGeometry(s, { depth: (t.y1 - t.y0) * k, bevelEnabled: false }), 0.3), m); e.position.set(t.x0 * k, t.z0 * k, -t.y1 * k); e.castShadow = e.receiveShadow = true; G.add(e); return }
       if (!t.d) return hop(t.x0, t.x1, t.y0, t.y1, t.z0, t.z1, m)
       if (!t.p.some((q) => q[2])) return hop(t.x0, t.x1, t.y0, t.y1, t.z0, t.z1, m)
       const s = new T.Shape(t.d.map(([x, z]) => new T.Vector2(x * k, z * k))), e = new T.Mesh(uv(new T.ExtrudeGeometry(s, { depth: (t.y1 - t.y0) * k, bevelEnabled: false }), 0.3), m); e.position.z = -t.y1 * k; e.castShadow = e.receiveShadow = true; G.add(e) }
@@ -19696,7 +19826,9 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
     function ve() {
       if (!R) return
       G.traverse((o) => o.geometry?.dispose()); G.clear(); const W = sp.rong || 4000, H = sp.cao || 2700
-      hop(-60, 0, -7000, 60, 0, H + 160, V.tuong, false); hop(W, W + 60, -7000, 60, 0, H + 160, V.tuong, false); hop(-60, W + 60, 2, 60, 0, H + 160, V.tuong); hop(-60, W + 60, -7000, 60, -40, 0, V.san); hop(-60, W + 60, -7000, -340, H + 20, H + 60, V.tran, false); hop(-60, W + 60, -7000, 60, H + 120, H + 160, V.tran, false)
+      hop(-60, 0, -7000, 60, 0, H + 160, V.tuong, false); hop(W, W + 60, -7000, 60, 0, H + 160, V.tuong, false); const sau = sp.loai === 'tho' ? 1800 : 0   // vách phòng thờ đứng giữa nhà: tường sau lùi vào trong
+      if (sau) { hop(-60, 0, 0, sau, 0, H + 160, V.tuong, false); hop(W, W + 60, 0, sau, 0, H + 160, V.tuong, false) }
+      hop(-60, W + 60, sau + 2, sau + 60, 0, H + 160, V.tuong); hop(-60, W + 60, -7000, sau + 60, -40, 0, V.san); hop(-60, W + 60, -7000, -340, H + 20, H + 60, V.tran, false); hop(-60, W + 60, -7000, 60, H + 120, H + 160, V.tran, false)
       vet(0, H + 30, W, H + 30, -1.5 - 76, 420)
       for (const t of ra.tam) if (t.loai !== 'xuong') tam(t)
       for (const q of ra.kinh) { hop(q.x0, q.x1, q.y0 + 8, q.y0 + 12, q.z0, q.z1, V.kinh, false); for (const [a, b, c, d] of [[q.x0, q.x0 + 20, q.z0, q.z1], [q.x1 - 20, q.x1, q.z0, q.z1], [q.x0, q.x1, q.z0, q.z0 + 20], [q.x0, q.x1, q.z1 - 20, q.z1]]) hop(a, b, q.y0, q.y1, c, d, V.khung) }
@@ -19721,32 +19853,40 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
     new ResizeObserver(chac(khungNhin)).observe($('#canh'))
     if (R) { let x = null; const c = R.domElement; c.style.cursor = 'grab'; c.style.touchAction = 'pan-y'; c.onpointerdown = (e) => { x = e.clientX; c.setPointerCapture(e.pointerId) }; c.onpointermove = (e) => { if (x === null) return; xoay = Math.max(-0.5, Math.min(0.5, xoay - (e.clientX - x) * 0.002)); x = e.clientX; khungNhin() }; c.onpointerup = c.onpointercancel = () => { x = null } }
     // ---- bảng ----
-    const nen = { go: () => GO[go][1], nen: () => '#ddd3c4', da: () => 'linear-gradient(115deg,#e9e3da 40%,#c9b59d 42%,#e9e3da 45%,#e4dcd0 70%,#cdb99f 71%,#e9e3da 73%)', lam: () => `repeating-linear-gradient(90deg,${GO[go][1]} 0 5px,#2a201a 5px 9px)`, ni: () => 'repeating-linear-gradient(90deg,#b7a188 0 24px,#8f7a63 24px 26px)', vom: () => `radial-gradient(circle at 50% 95%,${GO[go][1]} 62%,#ddd3c4 63%)`, ke: () => `repeating-linear-gradient(0deg,${GO[go][2]} 0 14px,#ffcf94 14px 17px)`, kinh: () => `linear-gradient(120deg,#fff3 30%,#fff9 40%,#fff3 50%),repeating-linear-gradient(0deg,${GO[go][2]} 0 14px,#ffcf94 14px 17px)`, kin: () => GO[go][2] }
+    const nen = { go: () => GO[go][1], nen: () => '#ddd3c4', da: () => 'linear-gradient(115deg,#e9e3da 40%,#c9b59d 42%,#e9e3da 45%,#e4dcd0 70%,#cdb99f 71%,#e9e3da 73%)', lam: () => `repeating-linear-gradient(90deg,${GO[go][1]} 0 5px,#2a201a 5px 9px)`, ni: () => 'repeating-linear-gradient(90deg,#b7a188 0 24px,#8f7a63 24px 26px)', vom: () => `radial-gradient(circle at 50% 95%,${GO[go][1]} 62%,#ddd3c4 63%)`, ke: () => `repeating-linear-gradient(0deg,${GO[go][2]} 0 14px,#ffcf94 14px 17px)`, kinh: () => `linear-gradient(120deg,#fff3 30%,#fff9 40%,#fff3 50%),repeating-linear-gradient(0deg,${GO[go][2]} 0 14px,#ffcf94 14px 17px)`, kin: () => GO[go][2], cnc: () => `repeating-linear-gradient(45deg,#0000 0 7px,${GO[go][1]} 7px 10px),repeating-linear-gradient(-45deg,#d8c9b4 0 7px,${GO[go][1]} 7px 10px)`, loi: () => 'repeating-linear-gradient(135deg,#efe8de 0 8px,#e2d8ca 8px 16px)' }
+    const anhHoa = (m) => `<svg viewBox="0 0 300 300" width="54" height="54" style="margin-bottom:4px" aria-hidden="true"><path fill="#7a4a26" fill-rule="evenodd" d="M0 0H300V300H0Z${P.hinhHoa(m).map((q) => 'M' + q.map(([x, y]) => `${Math.round(x)} ${Math.round(300 - y)}`).join('L') + 'Z').join('')}"/></svg>`
     const nut = (chu, bat, f, them = '') => { const b = document.createElement('button'); b.className = 'nut ' + them; b.innerHTML = chu; if (bat !== null) b.setAttribute('aria-pressed', !!bat); b.onclick = chac(f); return b }
     const so = (v) => Math.round(v).toLocaleString('vi-VN')
     const lamMoi = chac((bang = true) => { ra = P.dung(sp); if (bang) veBang(); ketQua(); ve(); if (tc.xem) tc.xem({ sp, ra }); luu() })
-    function ketQua() { const b = $('#bao'); b.innerHTML = ''; if (ra.loi.length) { b.className = 'bao'; b.setAttribute('role', 'alert'); ra.loi.slice(0, 4).forEach((l) => { const p = document.createElement('p'); p.textContent = l; b.append(p) }) } else b.className = ''; $('#ve').disabled = $('#xuat').disabled = $('#cat').disabled = !!ra.loi.length; $('#kq').textContent = ra.loi.length ? 'Sửa chỗ báo đỏ rồi mới xuất được.' : `${ra.tam.length} tấm, ${P.m2(ra).toFixed(1).replace('.', ',')} m² ván`
+    function ketQua() { const b = $('#bao'); b.innerHTML = ''; if (ra.loi.length) { b.className = 'bao'; b.setAttribute('role', 'alert'); ra.loi.slice(0, 4).forEach((l) => { const p = document.createElement('p'); p.textContent = l; b.append(p) }) } else b.className = ''; $('#ve').disabled = $('#xuat').disabled = $('#cat').disabled = !!ra.loi.length; $('#dxf').hidden = !!ra.loi.length || !ra.tam.some((t) => t.lo); $('#kq').textContent = ra.loi.length ? 'Sửa chỗ báo đỏ rồi mới xuất được.' : `${ra.tam.length} tấm, ${P.m2(ra).toFixed(1).replace('.', ',')} m² ván`
       const w = P.chiaRong(sp).rong; sh.querySelectorAll('.m').forEach((e, i) => { e.style.flex = `${w ? w[i] : 1} 1 0`; e.querySelector('small').textContent = w ? so(w[i]) : 'thiếu chỗ' }) }
     function doi(i, j) { if (j < 0 || j >= sp.vung.length) return; const [v] = sp.vung.splice(i, 1); sp.vung.splice(j, 0, v); chon = j; kieu = ''; lamMoi() }
     function veBang() {
-      $('#loai').replaceChildren(...[['tivi', 'Vách tivi'], ['giuong', 'Vách đầu giường']].map(([m, t]) => nut(t, sp.loai === m, () => { if (sp.loai !== m) datMau(P.MAU.find((q) => q.loai === m).ma) })))
+      $('#loai').replaceChildren(...[['tivi', 'Vách tivi'], ['giuong', 'Vách đầu giường'], ['tho', 'Vách phòng thờ']].map(([m, t]) => nut(t, sp.loai === m, () => { if (sp.loai !== m) datMau(P.MAU.find((q) => q.loai === m).ma) })))
       $('#mau').replaceChildren(...P.MAU.filter((q) => q.loai === sp.loai).map((q) => nut(q.ten, kieu === q.ma, () => datMau(q.ma))))
       $('#go').replaceChildren(...Object.entries(GO).map(([m, g]) => nut(`<span class="o" style="background:${g[1]}"></span>${g[0]}`, go === m, () => { go = m; datGo(); lamMoi() })))
       if (sh.activeElement !== $('#rong')) $('#rong').value = sp.rong; if (sh.activeElement !== $('#cao')) $('#cao').value = sp.cao
-      const h = $('#h'); h.replaceChildren(...sp.vung.map((v, i) => { const b = document.createElement('button'); b.className = 'm' + (['nen', 'da', 'ni'].includes(v.kieu) ? ' s' : ''); b.style.background = nen[v.kieu](); b.setAttribute('aria-pressed', i === chon); b.innerHTML = `<b>${P.KIEU[v.kieu].ten.split(',')[0]}</b><small></small>`; b.draggable = true; b.onclick = chac(() => { chon = i; lamMoi() })
+      const h = $('#h'); h.replaceChildren(...sp.vung.map((v, i) => { const b = document.createElement('button'); b.className = 'm' + (['nen', 'da', 'ni', 'loi'].includes(v.kieu) ? ' s' : ''); b.style.background = nen[v.kieu](); b.setAttribute('aria-pressed', i === chon); b.innerHTML = `<b>${P.KIEU[v.kieu].ten.split(',')[0]}</b><small></small>`; b.draggable = true; b.onclick = chac(() => { chon = i; lamMoi() })
         b.ondragstart = (e) => { e.dataTransfer.setData('text/plain', i); b.classList.add('keo') }; b.ondragend = () => b.classList.remove('keo'); b.ondragover = (e) => e.preventDefault(); b.ondrop = (e) => { e.preventDefault(); doi(+e.dataTransfer.getData('text/plain'), i) }; return b }))
-      const t = document.createElement('button'); t.id = 'them'; t.textContent = '+'; t.setAttribute('aria-label', 'Thêm mảng'); t.onclick = () => { if (sp.vung.length >= 8) return; sp.vung.splice(chon + 1, 0, { kieu: 'lam', rong: 500 }); chon++; kieu = ''; lamMoi() }; h.append(t)
+      const t = document.createElement('button'); t.id = 'them'; t.textContent = '+'; t.setAttribute('aria-label', 'Thêm mảng'); t.onclick = () => { if (sp.vung.length >= 8) return; sp.vung.splice(chon + 1, 0, sp.loai === 'tho' ? { kieu: 'cnc', rong: 800, hoa: 'van' } : { kieu: 'lam', rong: 500 }); chon++; kieu = ''; lamMoi() }; h.append(t)
       const v = sp.vung[chon], oM = $('#mang'); if (!v) return oM.replaceChildren(); oM.innerHTML = `<h2>Mảng ${chon + 1}</h2><div class="hai" id="k"></div><div class="hai" style="margin-top:10px;align-items:end"><label>Rộng (mm)<input type="number" id="mr" step="10" placeholder="Tự chia"></label><span id="tu"></span></div><div class="ngang" id="dc" style="margin-top:8px"></div>`
-      oM.querySelector('#k').append(...Object.entries(P.KIEU).filter(([m]) => m !== 'ni' || sp.loai === 'giuong').map(([m, q]) => nut(q.ten, v.kieu === m, () => { v.kieu = m; kieu = ''; lamMoi() })))
+      oM.querySelector('#k').append(...Object.entries(P.KIEU).filter(([m]) => (sp.loai === 'tho' ? m === 'cnc' || m === 'loi' : m !== 'loi' && (m !== 'ni' || sp.loai === 'giuong'))).map(([m, q]) => nut(q.ten, v.kieu === m, () => { v.kieu = m; kieu = ''; lamMoi() })))
       const mr = oM.querySelector('#mr'); mr.value = v.rong || ''; mr.oninput = () => { v.rong = Math.max(0, Math.round(+mr.value || 0)); kieu = ''; lamMoi(false) }
       oM.querySelector('#tu').replaceWith(nut('Tự chia phần còn lại', !v.rong, () => { v.rong = v.rong ? 0 : Math.round(P.chiaRong(sp).rong?.[chon] || 600); kieu = ''; lamMoi() }))
+      if (sp.loai === 'tho') { const d = document.createElement('div'); d.className = 'hai'; d.id = 'khungdo'; d.style.marginTop = '12px'; d.append(nut('Không khung', !sp.khung, () => { delete sp.khung; lamMoi() }), nut('Có khung đố', !!sp.khung, () => { sp.khung = 1; lamMoi() })); $('#dc').before(d) }
+      if (v.kieu === 'cnc' || v.kieu === 'loi') {   // (1.48.0) hoa văn CNC: chọn kiểu, nan, viền, cỡ ô; lối đi thêm chiều cao
+        const d = document.createElement('div'); d.style.marginTop = '12px'; d.innerHTML = `<h2>${v.kieu === 'loi' ? 'Hoa văn trên lối đi' : 'Hoa văn'}</h2><div class="ba" id="hoa"></div><div class="hai" id="sohoa" style="margin-top:8px"></div>`; $('#dc').before(d)
+        d.querySelector('#hoa').append(...Object.entries(P.HOA).map(([m, q]) => nut(`${anhHoa(m)}<br>${q.ten}`, (v.hoa || 'van') === m, () => { v.hoa = m; delete v.o; kieu = ''; lamMoi() })))
+        const o = (n, chu, md) => { const l = document.createElement('label'), e = document.createElement('input'); l.textContent = chu; e.type = 'number'; e.id = 'h_' + n; e.placeholder = md; e.value = v[n] || ''; e.oninput = chac(() => { const x = Math.round(+e.value || 0); if (x > 0) v[n] = x; else delete v[n]; kieu = ''; lamMoi(false) }); l.append(e); return l }
+        d.querySelector('#sohoa').append(o('nan', 'Nan rộng (mm)', 15), o('o', 'Cỡ ô (mm)', P.HOA[v.hoa || 'van'].o), o('vien', 'Viền (mm)', 80), ...(v.kieu === 'loi' ? [o('cao_loi', 'Lối đi cao (mm)', P.CUA_CAO)] : [])) }
       const tr = nut('← Sang trái', null, () => doi(chon, chon - 1)), ph = nut('Sang phải →', null, () => doi(chon, chon + 1)), xo = nut('Xóa', null, () => { sp.vung.splice(chon, 1); if (!sp.vung.some((q) => !q.rong)) sp.vung[0].rong = 0; chon = Math.max(0, chon - 1); kieu = ''; lamMoi() }); tr.disabled = !chon; ph.disabled = chon === sp.vung.length - 1; xo.disabled = sp.vung.length < 2; oM.querySelector('#dc').append(tr, ph, xo)
     }
-    function datMau(ma) { const { rong, cao } = sp; sp = { ...P.tuMau(ma), rong, cao, ten: sp.ten }; sp.ma = sp.ten || tenMoi(); kieu = ma; chon = sp.vung.findIndex((v) => !v.rong); lamMoi() }
+    function datMau(ma) { const { rong, cao, khung } = sp; sp = { ...P.tuMau(ma), rong, cao, ...(khung ? { khung } : {}), ten: sp.ten }; sp.ma = sp.ten || tenMoi(); $('#ma').placeholder = sp.ma; kieu = ma; chon = sp.vung.findIndex((v) => !v.rong); lamMoi() }
     for (const n of ['rong', 'cao']) $('#' + n).oninput = (e) => { sp[n] = Math.round(+e.target.value || 0); lamMoi(false) }
     const tai = (ten, chu, kieu_) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([chu], { type: kieu_ })); a.download = ten; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
     const ten = () => `${sp.ma}_${sp.rong}x${sp.cao}`
     $('#xuat').onclick = () => tai(ten() + '.json', JSON.stringify(P.chenfeng(sp, ra)), 'application/json')
+    $('#dxf').onclick = chac(() => tai(ten() + '_hoa-van.dxf', P.dxfHoa(sp, ra), 'application/dxf'))
     $('#cat').onclick = () => { const q = (v) => `"${String(v).replace(/"/g, '""')}"`; tai(ten() + '_bang-cat.csv', '\ufeff' + [['Tên', 'Dài', 'Rộng', 'Dày', 'Màu', 'Ghi chú', 'Số lượng'], ...P.bangCat(ra), [], ['Phụ kiện và đồ đặt ngoài'], ...ra.phu_kien.map((e) => [e.ten, '', '', '', '', e.ghi_chu, e.sl])].map((d) => d.map(q).join(',')).join('\r\n'), 'text/csv') }
     $('#ma').oninput = (e) => { sp.ten = e.target.value.replace(/[^\wÀ-ỹ -]/g, '').trim(); sp.ma = sp.ten || tenMoi(); luu() }
     $('#dong').onclick = () => an(true)
