@@ -8,7 +8,8 @@
   else root.MNCFHoaTiet = factory(root.MNCFDaGiac, root.MNCFChu);
 })(typeof self !== 'undefined' ? self : this, function (DG, Chu) {
   'use strict';
-  const DAO = 6, CAU = 10, GO_MIN = 5, PI = Math.PI;
+  let DAO = 6;   // dao phay (mm), `datDao` đổi trước mỗi lần dựng; mọi chỗ nhớ kết quả đều ghi kèm cỡ dao
+  const CAU = 10, GO_MIN = 5, PI = Math.PI;
   const r3 = (v) => Math.round(v * 1000) / 1000 + 0, dt = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0) / 2, cv = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + Math.hypot(b[0] - a[0], b[1] - a[1]) }, 0);
   const tron = (cx, cy, r, n) => { n = n || Math.max(24, Math.min(120, Math.round(r))); return Array.from({ length: n }, (_, i) => [cx + r * Math.cos((2 * PI * i) / n), cy + r * Math.sin((2 * PI * i) / n)]) };
   const hcn = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -107,9 +108,9 @@
   const nho = {};
   /** Một họa tiết tròn đường kính d. Vành hồi văn khi d ≥ 380, nhỏ hơn thì vành khe. */
   function tronHoa(ma, d) {
-    const key = ma + d; if (nho[key] !== undefined) return nho[key];
+    const key = ma + d + '/' + DAO; if (nho[key] !== undefined) return nho[key];
     const R = d / 2, lo = []; let Ri;
-    if (d >= 380) { const c = Math.max(6.6, d / 60), a = R - 11; lo.push(...vanhHoi(a - 5 * c, a)); Ri = a - 5 * c - 10 }
+    if (d >= 380) { const c = Math.max(DAO + 0.6, d / 60), a = R - 11; lo.push(...vanhHoi(a - 5 * c, a)); Ri = a - 5 * c - 10 }
     else { const r2 = R - 11, r1 = r2 - 11, n = 4 * Math.max(3, Math.round(d / 75)), g = (2 * PI) / n, h = CAU / r2; for (let i = 0; i < n; i++) { const p = [], m = Math.ceil(g / 0.06); for (let j = 0; j <= m; j++) { const t = i * g + h / 2 + ((g - h) * j) / m; p.push([r2 * Math.cos(t), r2 * Math.sin(t)]) } for (let j = m; j >= 0; j--) { const t = i * g + h / 2 + ((g - h) * j) / m; p.push([r1 * Math.cos(t), r1 * Math.sin(t)]) } lo.push(p.map(([x, y]) => [r3(x), r3(y), 0])) } Ri = r1 - 10 }
     let g = []; if (ma === 'thot') g = thoTron(Ri); else if (ma === 'sen') g = hoaSen(Ri); else if (ma !== 'vanh') g = chuNoi(ma, Ri);
     return (nho[key] = g && lo.concat(g));
@@ -118,7 +119,7 @@
   // ---- sen đứng: tranh hoa sen cắt thủng trên tấm đặc, dựng theo khung 100 × 260 rồi phóng cho vừa ----
   function senDung(iw, ih) {
     const k = Math.min(iw / 100, ih / 260), X = iw / 2, Y = (ih - 260 * k) / 2, P = ([x, y]) => [X + x * k, Y + y * k], cong = (ds) => { const ra = []; for (let i = 0; i + 1 < ds.length; i++) { const a = ds[Math.max(0, i - 1)], b = ds[i], c = ds[i + 1], d = ds[Math.min(ds.length - 1, i + 2)]; for (let j = 0; j < 8; j++) { const t = j / 8, t2 = t * t, t3 = t2 * t; ra.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t3))) } } ra.push(ds[ds.length - 1]); return ra };
-    const day = Math.max(7.5, 1.9 * k), G = Math.max(7, 1.7 * k), than = (ds) => DG.gop(net(cong(ds).map(P), day));
+    const day = Math.max(DAO + 1.5, 1.9 * k), G = Math.max(7, 1.7 * k), than = (ds) => DG.gop(net(cong(ds).map(P), day));
     const hoa = (x, y, S) => senCanh(S * k, ...P([x, y])), nu = (x, y, S, n) => { const a = P([x, y]), t = [a[0] + n * S * k, a[1] + S * 1.5 * k]; return [canh(a, t, S * 0.42 * k)] };
     // lá sen nhìn nghiêng: vành lượn, gân toả từ cuống, cắt thành từng múi
     const la = (x, y, w, h, ng) => { const n = 7, c = Math.cos(ng), s = Math.sin(ng), Q = (a, r) => { const u = w * r * Math.cos(a), v = h * r * Math.sin(a) * (Math.sin(a) < 0 ? 0.62 : 1); return P([x + u * c - v * s, y + u * s + v * c]) }, vien = (a) => 1 + 0.07 * Math.sin(5 * a + 0.6), ds = [], to = [Array.from({ length: 72 }, (_, i) => { const a = (2 * PI * i) / 72; return Q(a, vien(a)) })]; const gan = Array.from({ length: n }, (_, i) => net([Q(0, 0), Q((2 * PI * (i + 0.35)) / n, 1.2)], G)).flat(); ds.push(...DG.tru([to], gan.concat([[tron(...P([x, y]), Math.max(G, 2.4 * k), 24)]]))); return ds };
@@ -132,6 +133,6 @@
     const V = DG.gop(W); const d = (q) => raLo([[q]])[0]; return V.length === 1 ? { bao: d(V[0][0]), lo: V[0].slice(1).map(d) } : null;
   }
   // nhớ kết quả gần đây: vách nào cũng có mấy tấm giống hệt nhau, và bảng dựng lại sau mỗi lần sửa số
-  const nhoF = (f, m = new Map()) => (...a) => { const k = a.map(r3).join(); if (!m.has(k)) { if (m.size > 60) m.clear(); m.set(k, f(...a)) } return m.get(k) };
-  return { vanCo: nhoF(vanCo), daiHoi, vanhHoi, O, chiGoc, theoDao, tronHoa, senDung: nhoF(senDung), keGoc, HT, raLo, gon };
+  const nhoF = (f, m = new Map()) => (...a) => { const k = [DAO, ...a].map(r3).join(); if (!m.has(k)) { if (m.size > 60) m.clear(); m.set(k, f(...a)) } return m.get(k) };
+  return { datDao: (d) => { DAO = d }, vanCo: nhoF(vanCo), daiHoi, vanhHoi, O, chiGoc, theoDao, tronHoa, senDung: nhoF(senDung), keGoc, HT, raLo, gon };
 });

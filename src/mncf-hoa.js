@@ -8,7 +8,8 @@
   else root.MNCFHoa = factory(root.MNCFDaGiac, root.MNCFHoaTiet);
 })(typeof self !== 'undefined' ? self : this, function (DG, HTi) {
   'use strict';
-  const DAO = 6, NAN_MIN = 10, NEP = 20;   // [CĐ] dao phay Ø6; nan mảnh nhất 10; nẹp đặc giữa diềm và nền 20
+  let DAO = 6;   // [CĐ] dao phay Ø6 nếu không chọn; đặt lại ở đầu mỗi lần gọi `hoa`
+  const DAOS = [3, 4, 6, 8], NAN_MIN = 10, NEP = 20;   // [CĐ] nan mảnh nhất 10; nẹp đặc giữa diềm và nền 20
   const r3 = (v) => Math.round(v * 1000) / 1000 + 0, mod = (a, b) => ((a % b) + b) % b;
   // ô xoắn hồi văn 6 × 6: bốn cạnh ô kín, một nan từ cạnh trái uốn vào giữa. d = 0 nan ngang, 1 nan đứng; hàng ô lẻ lật ngược cho so le
   const xoan = (i, j, d, hang) => { const lat = mod(hang, 2); if (!d) { if (!j) return true; if (lat) j = 6 - j; return (j === 1 && i < 5) || (j === 5 && i >= 1 && i < 5) || (j === 3 && i >= 1 && i < 3) } if (!i) return true; if (lat) j = 5 - j; return (i === 5 && j >= 1 && j < 5) || (i === 1 && j >= 3 && j < 5) };
@@ -30,13 +31,13 @@
   };
   const DIEM = { vuong: { ten: 'Ô bát giác' }, hoi: { ten: 'Hồi văn', r: 60 }, chi: { ten: 'Chỉ góc', r: 10 }, tram: { ten: 'Quả trám', o: 'cheo', goc: 'tien' }, tien: { ten: 'Đồng tiền', o: 'tien', goc: 'cheo' } }, HT = HTi.HT;
   /** Rải một hoa văn kín vùng iw × ih, gốc (0, 0). ra = { lo, hep, o: [rộng, cao ô], du: phần thừa trên dưới, loi } */
-  function rai(ma, iw, ih, b, o) {
+  function rai(ma, iw, ih, b, o, giuKhe) {
     const K = HOA[ma], ra = { lo: [], loi: '', hep: 0, du: 0 }; if (ma === 'sen' && (ih < 900 || iw < 240)) return Object.assign(ra, { loi: 'Tranh sen đứng cần phần hoa văn rộng từ 240, cao từ 900.' }); if (K.tranh) return Object.assign(ra, { hep: 99, lo: ma === 'sen' ? HTi.senDung(iw, ih) : [] }); const [bx, by] = K.boi || [1, 1];
     if (iw < bx * (b + DAO) || ih < by * (b + DAO)) return Object.assign(ra, { loi: 'Tấm nhỏ quá so với viền, không còn chỗ cho hoa văn.' });
     if (ma === 'vanx') { ra.hep = r3(o - b); if (ra.hep < DAO) return Object.assign(ra, { loi: `Ô thủng hẹp hơn dao Ø${DAO}: tăng cỡ ô hoặc giảm nan.` }); return Object.assign(ra, { lo: HTi.vanCo(iw, ih, b, o), o: [o, o] }) }
-    let nx = bx * Math.max(1, Math.round(iw / (bx * o)));
+    let nx = bx * Math.max(1, (giuKhe ? Math.floor : Math.round)(iw / (bx * o)));
     if (K.vuong) { const du = (n) => { const u = iw / n; return u > ih + 1e-6 ? 1e9 : ih - Math.floor(ih / u + 1e-6) * u + Math.abs(u - o) * 0.6 }; for (const n of [nx - 1, nx + 1, nx + 2]) if (n > 0 && du(n) < du(nx) - 1e-6) nx = n }   // ô phải vuông: chọn số ô ít thừa mép trên dưới nhất
-    const u = iw / nx, ny = by * Math.max(1, K.vuong ? Math.floor(ih / u + 1e-6) : Math.round(ih / (by * u))), v = K.vuong ? u : ih / ny;
+    const u = iw / nx, ny = by * Math.max(1, K.vuong ? Math.floor(ih / u + 1e-6) : (giuKhe ? Math.floor : Math.round)(ih / (by * (giuKhe ? o : u)))), v = K.vuong ? u : ih / ny;
     if (K.vuong && u > ih + 1e-6) return Object.assign(ra, { loi: 'Ô hoa văn lớn hơn tấm, giảm cỡ ô.' });
     const Y0 = ra.du = (ih - ny * v) / 2, V = (x, y, c = 0) => [r3(x), r3(Y0 + y), Math.round(c * 1e6) / 1e6];
     ra.o = [r3(u), r3(v)];
@@ -92,20 +93,21 @@
   const dt = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0) / 2, cv = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + Math.hypot(b[0] - a[0], b[1] - a[1]) }, 0);
   const tronDa = (cx, cy, r, n = 96) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / n), cy + r * Math.sin((2 * Math.PI * i) / n)]);
   /**
-   * opt = { nan, vien: gỗ đặc ở mép (trái phải), vien_d (trên dưới, mặc định = vien), o: cỡ ô,
+   * opt = { nan, khe: khe giữa hai nan (bỏ trống thì theo kiểu), dao: 3 | 4 | 6 | 8, vien: gỗ đặc ở mép (trái phải), vien_d (trên dưới, mặc định = vien), o: cỡ ô,
    *         diem: kiểu diềm chạy quanh ('' = không), diem_r: bề rộng dải diềm, ht: họa tiết giữa ('' | 'phuc' | …), ht_d: đường kính, ht_y: tâm cách mép trên (mm),
    *         chan: chiều cao mảng đặc dưới chân, chan_ht: họa tiết tròn trên mảng đó }.
    * Ba bước như thợ vẫn làm: nền → họa tiết gộp vào nền → diềm quanh, bốn góc mẫu riêng. @returns {{ lo, nan, o, hep, vien: [ngang, dọc] tới hoa văn nền, loi }}
    */
   function hoa(ma, w, h, opt) {
-    opt = opt || {}; const chan = +opt.chan || 0; if (chan) return coChan(ma, w, h, opt, chan);
-    const K = HOA[ma], b = +opt.nan || (K && K.nan) || 15, vien = +opt.vien || (opt.diem ? 30 : 80), vd = +opt.vien_d || vien, ra = { lo: [], loi: '', nan: b, hep: 0 }, loi = (t) => Object.assign(ra, { lo: [], loi: t });
+    opt = opt || {}; DAO = +opt.dao || 6; HTi.datDao(DAO); if (!DAOS.includes(DAO)) { DAO = 6; HTi.datDao(6); return { lo: [], loi: `Dao phải là một trong Ø${DAOS.join(', Ø')}.`, nan: 0, hep: 0 } } const chan = +opt.chan || 0; if (chan) return coChan(ma, w, h, opt, chan);
+    const K = HOA[ma], b = +opt.nan || (K && K.nan) || 15, khe = +opt.khe || 0, vien = +opt.vien || (opt.diem ? 30 : 80), vd = +opt.vien_d || vien, ra = { lo: [], loi: '', nan: b, hep: 0 }, loi = (t) => Object.assign(ra, { lo: [], loi: t });
     if (!K) return loi('Không có kiểu hoa văn này.');
     if (!(b >= NAN_MIN)) return loi(`Nan ${b} mảnh quá, tối thiểu ${NAN_MIN}.`);
+    if (khe && khe < DAO) return loi(`Khe ${khe} hẹp hơn dao Ø${DAO}.`);
     if (!(vien >= 20 && vd >= 20)) return loi('Viền tối thiểu 20.');
     const D = opt.diem ? DIEM[opt.diem] : null, m = D ? +opt.diem_r || D.r || 80 : 0, nep = !D ? 0 : opt.diem === 'chi' && ma !== 'tron' ? 7 * m + 12 : m + NEP, X0 = vien + nep, Y0 = vd + nep;   // chỉ góc: chừa đủ chỗ cho nút thắt ở góc
     if (opt.diem && !D) return loi('Không có kiểu diềm này.');
-    const q = rai(ma, w - 2 * X0, h - 2 * Y0, b, +opt.o || K.o); if (q.loi) return loi(q.loi);
+    const q = rai(ma, w - 2 * X0, h - 2 * Y0, b, +opt.o || (khe && (K.boi || ma === 'vanx') ? b + khe : K.o + b - (K.nan || 15)), khe && !+opt.o); if (q.loi) return loi(q.loi);   // tăng nan thì ô nới theo, khe giữ nguyên
     const doi = (p, x, y) => p.map(([a, c, e]) => [r3(a + x), r3(c + y), e]);
     ra.o = q.o; ra.hep = q.hep; ra.vien = [r3(X0), r3(Y0 + q.du)]; ra.lo = q.lo.map((p) => doi(p, X0, Y0));
     if (opt.ht) {
@@ -151,5 +153,5 @@
     let x = 0; for (const t of ds) { ve('BAO', t.bao || [[0, 0], [t.w, 0], [t.w, t.h], [0, t.h]], x); for (const p of t.lo) ve('THUNG', p, x); L.push('0', 'TEXT', '8', 'TEN', '10', String(r3(x)), '20', '-60', '30', '0', '40', '30', '1', t.ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')); x += t.w + 100 }
     return L.concat('0', 'ENDSEC', '0', 'EOF', '').join('\r\n');
   }
-  return { HOA, hoa, keGoc: HTi.keGoc, DIEM, HT, NEP, dxf, DAO, NAN_MIN };
+  return { HOA, hoa, keGoc: HTi.keGoc, DIEM, HT, NEP, dxf, DAO: 6, DAOS, NAN_MIN };
 });

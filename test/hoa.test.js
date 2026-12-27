@@ -52,6 +52,13 @@ if (chay(2)) for (const m of P.MAU.filter(q => q.loai === 'tho' || /CNC/.test(q.
   ok(P.bangCat(r).some(d => d.some(q => /cắt CNC \d+ ô thủng/.test(String(q)))), 'bảng cắt ghi rõ tấm cắt CNC'); }
 ok(/300/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_d: 200 }).loi), 'họa tiết nhỏ quá: báo'); ok(/rộng hơn/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_d: 600 }).loi), 'họa tiết rộng hơn hoa văn: báo'); ok(/ra ngoài/.test(H.hoa('van', 700, 1400, { ht: 'phuc', ht_y: 100 }).loi), 'họa tiết lấn mép: báo');
 if (chay(2)) for (const ht of Object.keys(H.HT).filter(q => q !== 'plt')) for (const d of [300, 400, 520]) { const r = H.hoa('dan', 900, 1600, { ht, ht_d: d }); ok(!r.loi && to(900, 1600, r.lo, 1).go === 1, `họa tiết ${ht} ${d}: lõi chữ không rơi`, r.loi); }
+// (1.48.3) chỉnh nan, khe, cỡ dao cho cả vách
+if (chay(2)) { const hep = (ma, o) => H.hoa(ma, 700, 1400, o).hep;
+  for (const n of [10, 12, 18, 25]) ok(Math.abs(hep('vanx', { nan: n }) - 12) < 0.01, `chữ vạn cổ nan ${n}: khe giữ 12`, hep('vanx', { nan: n }));
+  for (const ma of ['vanx', 'van', 'hoi', 'long', 'dan', 'gach', 'song']) for (const khe of [8, 14]) { const r = H.hoa(ma, 700, 1400, { nan: 12, khe }); ok(!r.loi && r.hep >= khe - 0.01, `${ma} khe ${khe}: không hẹp hơn số gõ`, [r.hep, r.loi]); }
+  ok(/hẹp hơn dao/.test(H.hoa('vanx', 700, 1400, { khe: 5 }).loi) && !H.hoa('vanx', 700, 1400, { khe: 5, dao: 4 }).loi, 'khe 5: dao Ø6 báo, dao Ø4 được'); ok(/Dao phải/.test(H.hoa('van', 700, 1400, { dao: 5 }).loi), 'dao lạ: báo'); ok(!H.hoa('van', 700, 1400).loi, 'lần sau về lại dao Ø6');
+  for (const dao of H.DAOS) for (const ht of Object.keys(H.HT).filter(q => q !== 'plt')) for (const d of [300, 420]) { const r = H.hoa('tron', 700, 700, { ht, ht_d: d, dao }), q = r.loi ? 0 : to(700, 700, r.lo, 1); ok(q && q.go === 1 && !q.chong && r.lo.length > 8, `dao Ø${dao} ${ht} ${d}: gỗ liền khối`, r.loi || q); }
+  for (const dao of H.DAOS) for (const m of P.MAU.filter(q => q.loai === 'tho')) { const r = P.dung({ ...P.tuMau(m.ma), dao, nan: 16 }); ok(!r.loi.length, `${m.ma} nan 16 dao Ø${dao}`, r.loi); } }
 // (1.48.2) bố cục vách thờ thật
 { const s = P.tuMau('PT-CONG'), r = P.dung(s), lo = r.vung.find(v => v.kieu === 'loi'), ke = r.tam.filter(q => q.loai === 'ke'), tr = r.tam.filter(q => q.z0 > 2000 && q.loai !== 'ke');
   ok(ke.length === 2 && ke.every(q => Math.abs(q.z1 - P.CUA_CAO) < 0.1 && q.x0 >= lo.x0 && q.x1 <= lo.x1 && q.z0 > 1850), 'cổng: hai ke góc treo sát dưới hoành phi', ke.map(q => [q.x0, q.x1, q.z0, q.z1]));

@@ -89,10 +89,10 @@ const tao = (chuan) => {
     }
     // (1.48.0) tấm cắt CNC: hoa văn cân giữa tấm; toạ độ ô thủng tính từ góc trái dưới của chính tấm đó
     const tamHoa = (v, i, a, b, z0, z1, y1) => { const w = r1(b - a), h = r1(z1 - z0), loi = v.kieu === 'loi', duoi = z0 < 100; if (h < 240) return op('Tấm trơn', cn(a, b, z0, z1), y1, 'go')   // dải thấp quá: để trơn, hoa văn bị bẹp
-      const vien = v.vien || (v.diem ? 30 : 80), chung = { nan: v.nan || undefined, o: v.o || undefined }, vuong = v.goc && h >= 400 && w >= 400
+      const vien = v.vien || (v.diem ? 30 : 80), chung = { nan: v.nan || sp.nan || undefined, khe: sp.khe || undefined, dao: sp.dao || undefined, o: v.o || undefined }, vuong = v.goc && h >= 400 && w >= 400
       const o = loi ? { ...chung, vien, vien_d: Math.min(vien, Math.max(40, h * 0.2)), ht: h - 2 * Math.min(vien, h * 0.2) >= 324 ? v.ht : '', ht_d: v.ht_d }   // hoành phi
         : duoi ? { ...chung, vien, diem: v.diem, diem_r: v.diem_r, ht: v.ht, ht_d: v.ht_d, ht_y: v.ht_y, chan: v.chan, chan_ht: v.chan_ht }
-        : vuong ? { vien: 40, diem: 'chi', ht: v.goc } : { ...chung, vien: vien + (v.diem ? (v.diem_r || Hoa.DIEM[v.diem]?.r || 80) + Hoa.NEP : 0), vien_d: Math.min(vien, Math.max(40, h * 0.2)) }   // ô góc trên; không đặt họa tiết thì nối tiếp hoa văn, thẳng mép với tấm dưới
+        : vuong ? { dao: sp.dao || undefined, vien: 40, diem: 'chi', ht: v.goc } : { ...chung, vien: vien + (v.diem ? (v.diem_r || Hoa.DIEM[v.diem]?.r || 80) + Hoa.NEP : 0), vien_d: Math.min(vien, Math.max(40, h * 0.2)) }   // ô góc trên; không đặt họa tiết thì nối tiếp hoa văn, thẳng mép với tấm dưới
       const q = Hoa.hoa((loi && v.hoa === 'sen') || (!loi && !duoi && (vuong || ['sen', 'tron'].includes(v.hoa))) ? 'tron' : v.hoa || 'vanx', w, h, o)
       if (q.loi) { ra.loi.push(`Mảng ${i + 1} (tấm ${Math.round(w)} × ${Math.round(h)}): ${q.loi}`); return } op(q.lo.length ? 'Tấm hoa văn' : 'Tấm trơn', cn(a, b, z0, z1), y1, 'go'); if (!q.lo.length) return; const t = ra.tam[ra.tam.length - 1]; t.lo = v.hoa === 'sen' && duoi && (a + b) / 2 > sp.rong / 2 ? q.lo.map((p) => p.map(([x, y]) => [r1(w - x), y, 0]).reverse()) : q.lo; t.w = w; t.h = h }
     // (tranh sen bên phải vách lật gương cho đối xứng với bên trái)
@@ -226,7 +226,7 @@ const tao = (chuan) => {
   const nhoHinh = {}, hinhMau = (ma, rong = 4000, cao = 2700) => { const key = ma + rong + 'x' + cao; if (nhoHinh[key]) return nhoHinh[key]; const ra = dung({ ...tuMau(ma, rong), cao }), n = Math.round, D = (q, x, z) => 'M' + q.map((p) => `${n(p[0] + x)} ${n(cao - p[1] - z)}`).join('L') + 'Z'
     return (nhoHinh[key] = { rong, cao, d: ra.tam.map((t) => D(t.bao || [[0, 0], [t.x1 - t.x0, 0], [t.x1 - t.x0, t.z1 - t.z0], [0, t.z1 - t.z0]], t.x0, t.z0) + (t.lo || []).map((q) => D(duong(q, 6), t.x0, t.z0)).join('')).join('') }) }
   const dxfHoa = (sp, ra) => Hoa.dxf(ra.tam.filter((t) => t.lo).map((t, i) => ({ ten: `${sp.ma}-${i + 1} ${t.w}x${t.h}`, w: t.w, h: t.h, lo: t.lo, bao: t.bao })))
-  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T, HOA: Hoa.HOA, DIEM: Hoa.DIEM, HT: Hoa.HT, dxfHoa, hinhHoa, hinhMau, CUA_CAO }
+  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T, HOA: Hoa.HOA, DIEM: Hoa.DIEM, DAOS: Hoa.DAOS, HT: Hoa.HT, dxfHoa, hinhHoa, hinhMau, CUA_CAO }
 }
   return { tao }
 });

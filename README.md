@@ -253,11 +253,12 @@ NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap
 - `dist/` — chỉ lưu 4 tệp của kênh cập nhật (`mn-chenfeng.js`, `mn-chenfeng-sx.js`, `phien-ban.json`, `mn-chenfeng.user.js`); phần còn lại sinh bằng `node build.js`.
 - `tai-ve/` — zip tiện ích để cài (chỉ dựng lại khi sửa bộ nạp / manifest; mỗi lần dựng lại thì các máy phải cài lại một lần).
 
-## Vách CNC, vách phòng thờ (bản 1.48.0 → 1.48.2)
+## Vách CNC, vách phòng thờ (bản 1.48.0 → 1.48.3)
 
 - **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*). **Mười một kiểu dựng sẵn, có hình để chọn:** Cổng Phúc Lộc Thọ, Sen đứng viền hồi văn, Chữ Phúc viền bát giác, Thọ tròn viền hồi văn, Vách hậu bàn thờ, Nan đứng hiện đại, Hồi văn vuông, Chữ vạn cổ chân đặc, Đồng tiền, Ô lồng, Kín cả vách.
 - **Bố cục theo vách thờ thật:** tấm cắt ngang đúng đầu lối đi, nên hoành phi và ô góc trên thẳng một hàng. Trụ có chân gỗ đặc gắn họa tiết, dưới hoành phi có hai ke góc hồi văn. Từng phần tắt bật và đổi được.
 - **Mười một nền:** chữ vạn cổ (vạn tự cẩm nghiêng 45°, mặc định nan 12 khe 12), chữ vạn đơn, hồi văn vuông, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo, tranh sen đứng, để trơn. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
+- **Nan và dao cắt (cả vách):** gõ nan rộng, khe hở một lần cho mọi tấm; tăng nan thì ô nới theo, khe giữ nguyên. Chọn dao Ø3, 4, 6 hay 8: góc bo, khe nhỏ nhất và nét họa tiết tự tính lại. Nan của từng mảng vẫn đặt riêng được.
 - **Họa tiết tròn:** chữ gỗ nổi trong lòng thủng (Phúc, Lộc, Thọ, Tâm, Đức), chữ Thọ tròn hình học, hoa sen, bộ ba Phúc Lộc Thọ. Từ 380 trở lên có vành hồi văn, nhỏ hơn thì vành khe; nhỏ nhất 300. Nét chữ rời được tự nối cầu gỗ 10 vào nhau, không rơi khi cắt.
 - **Viền diềm:** ô bát giác, hồi văn, chỉ góc, quả trám, đồng tiền. Bốn góc một ô riêng.
 - Mảng **Hoa văn CNC** dùng được cả ở vách tivi, vách đầu giường: tấm hoa văn áp lên tấm nền sáng.
