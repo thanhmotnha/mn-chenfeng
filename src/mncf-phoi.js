@@ -17,7 +17,7 @@ const tao = (chuan) => {
   const TU = C.MAU_TU.find((m) => m.cao_duoi).ma, NEN = C.apMau(C.apMau(chuan || C.DEFAULT_SPEC, TU), TU); NEN.khau = C.normalize(C.DEFAULT_SPEC).khau
   const S = C.apMau(NEN, 'V2800-1200'), T = S.van.t, KD = S.van.kho_dai, KR = S.van.kho_rong, XR = S.vach.xuong_rong, XC = S.vach.xuong_cach, KH = S.vach.khe
   const H1 = 2400, DEM_LUI = 40, HO_DEN = 15, SAU_TU = 350, CAO_TU_DUOI = 700, NI_CAO = 1150, MUI = 230, LAM_SAU = 40, LAM_HO = 25, KE_CAO = 260, KE_Z = 250, KE_SAU = 400, KHE_KINH = 2   // [CĐ]
-  const DO_SAU = 80, CUA_CAO = 2200   // [CĐ] vách phòng thờ: đố khung sâu 80, lối đi cao 2200
+  const DO_SAU = 80, CUA_CAO = 2200, KE_GOC = 300, KE_NAN = 22   // [CĐ] vách phòng thờ: đố khung sâu 80, lối đi cao 2200; ke góc 300, nan ke 22
   const KIEU = {
     go: { ten: 'Gỗ phẳng', min: 200 }, nen: { ten: 'Sơn / nền sáng', min: 200 }, da: { ten: 'Vân đá, viền đèn', min: 500 }, lam: { ten: 'Lam gỗ', min: 200 }, ni: { ten: 'Bọc nỉ', min: 400 }, vom: { ten: 'Vòm gỗ, viền đèn', min: 700, max: 2300 },
     ke: { ten: 'Kệ mở có đèn', min: 300, max: 1800, tu: 1 }, kinh: { ten: 'Tủ cánh kính', min: 300, max: 1800, tu: 1 }, kin: { ten: 'Tủ cánh kín', min: 300, max: 1800, tu: 1 },
@@ -31,12 +31,18 @@ const tao = (chuan) => {
     { ma: 'DG-KINH', loai: 'giuong', ten: 'Nỉ, tủ kính một bên', vung: [['go', 500], ['ni', 0], ['kinh', 800]] },
     { ma: 'TV-CNC', loai: 'tivi', ten: 'Đá sáng, hoa văn CNC', vung: [['cnc', 700, 'dan'], ['da', 0], ['cnc', 700, 'dan']] },
     { ma: 'DG-CNC', loai: 'giuong', ten: 'Nỉ, hoa văn hai bên', vung: [['cnc', 600, 'tien'], ['ni', 0], ['cnc', 600, 'tien']] },
-    { ma: 'PT-VAN', loai: 'tho', ten: 'Chữ vạn, lối giữa', vung: [['cnc', 0, 'van'], ['loi', 1200, 'van'], ['cnc', 0, 'van']] },
-    { ma: 'PT-TIEN', loai: 'tho', ten: 'Đồng tiền, lối giữa', vung: [['cnc', 0, 'tien'], ['loi', 1200, 'tien'], ['cnc', 0, 'tien']] },
-    { ma: 'PT-LONG', loai: 'tho', ten: 'Ô lồng, lối một bên', vung: [['cnc', 0, 'long'], ['loi', 900, 'long']] },
-    { ma: 'PT-KIN', loai: 'tho', ten: 'Kín cả vách', vung: [['cnc', 0, 'van']] },
-    { ma: 'PT-PHUC', loai: 'tho', ten: 'Chữ Phúc, viền diềm', vung: [['cnc', 0, 'vanx', { diem: 'vuong', ht: 'phuc' }], ['loi', 1200, 'vanx'], ['cnc', 0, 'vanx', { diem: 'vuong', ht: 'phuc' }]] },
-    { ma: 'PT-THO', loai: 'tho', ten: 'Chữ Thọ, viền quả trám', vung: [['cnc', 0, 'van', { diem: 'tram', ht: 'tho' }], ['loi', 1200, 'van'], ['cnc', 0, 'van', { diem: 'tram', ht: 'tho' }]] }]
+    // vách phòng thờ (1.48.2): bố cục học theo vách thờ thật. Hai trụ có chân đặc, hoành phi chạy ngang trên lối, ô vuông hai góc
+    { ma: 'PT-CONG', loai: 'tho', ten: 'Cổng Phúc Lộc Thọ', vung: [['cnc', 0, 'vanx', { chan: 480, chan_ht: 'thot', goc: 'sen', vien: 60 }], ['loi', 2200, 'vanx', { ht: 'plt', vien: 60, ke: 'hoi' }], ['cnc', 0, 'vanx', { chan: 480, chan_ht: 'thot', goc: 'sen', vien: 60 }]] },
+    { ma: 'PT-SEN', loai: 'tho', ten: 'Sen đứng, viền hồi văn', vung: [['cnc', 0, 'sen', { diem: 'hoi', goc: 'thot' }], ['loi', 2200, 'vanx', { ht: 'sen', vien: 60, ke: 'hoi' }], ['cnc', 0, 'sen', { diem: 'hoi', goc: 'thot' }]] },
+    { ma: 'PT-PHUC', loai: 'tho', ten: 'Chữ Phúc, viền bát giác', vung: [['cnc', 0, 'vanx', { diem: 'vuong', ht: 'phuc' }], ['loi', 1200, 'vanx', { vien: 60 }], ['cnc', 0, 'vanx', { diem: 'vuong', ht: 'phuc' }]] },
+    { ma: 'PT-THO', loai: 'tho', ten: 'Thọ tròn, viền hồi văn', vung: [['cnc', 0, 'vanx', { diem: 'hoi', ht: 'thot' }], ['loi', 1200, 'vanx', { ht: 'thot', vien: 60 }], ['cnc', 0, 'vanx', { diem: 'hoi', ht: 'thot' }]] },
+    { ma: 'PT-HAU', loai: 'tho', ten: 'Vách hậu bàn thờ', vung: [['cnc', 0, 'vanx', { vien: 60 }], ['cnc', 1220, 'tron', { diem: 'chi', ht: 'phuc', ht_d: 640, vien: 60, goc: 'sen' }], ['cnc', 0, 'vanx', { vien: 60 }]] },
+    { ma: 'PT-SONG', loai: 'tho', ten: 'Nan đứng hiện đại', vung: [['cnc', 0, 'song', { ht: 'sen', vien: 60 }], ['loi', 1200, 'song', { vien: 60 }], ['cnc', 0, 'song', { ht: 'sen', vien: 60 }]] },
+    { ma: 'PT-HOI', loai: 'tho', ten: 'Hồi văn vuông', vung: [['cnc', 0, 'hoi', { chan: 400, vien: 60 }], ['loi', 1200, 'hoi', { vien: 60 }], ['cnc', 0, 'hoi', { chan: 400, vien: 60 }]] },
+    { ma: 'PT-VAN', loai: 'tho', ten: 'Chữ vạn cổ, chân đặc', vung: [['cnc', 0, 'vanx', { chan: 400, vien: 60 }], ['loi', 1200, 'vanx', { vien: 60 }], ['cnc', 0, 'vanx', { chan: 400, vien: 60 }]] },
+    { ma: 'PT-TIEN', loai: 'tho', ten: 'Đồng tiền', vung: [['cnc', 0, 'tien', { ht: 'phuc', diem: 'chi', vien: 40 }], ['loi', 1200, 'tien'], ['cnc', 0, 'tien', { ht: 'phuc', diem: 'chi', vien: 40 }]] },
+    { ma: 'PT-LONG', loai: 'tho', ten: 'Ô lồng, lối một bên', vung: [['cnc', 0, 'long', { ht: 'thot' }], ['loi', 900, 'long']] },
+    { ma: 'PT-KIN', loai: 'tho', ten: 'Kín cả vách', vung: [['cnc', 0, 'vanx', { diem: 'vuong' }]] }]
   const r1 = (v) => Math.round(v * 1000) / 1000
   const cn = (a, b, c, d) => [[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]]
   function duong(p, n = 32) { const ra = []; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; ra.push([a[0], a[1]]); if (!a[2]) return
@@ -67,7 +73,8 @@ const tao = (chuan) => {
     if (!(sp.rong >= 1200 && sp.rong <= 8000 && H >= 2000 && H <= 3200)) { ra.loi.push('Vách rộng 1200 đến 8000, cao 2000 đến 3200.'); return ra }
     if (!sp.vung.length) { ra.loi.push('Chưa có mảng nào.'); return ra }
     const c = chiaRong(sp); if (c.loi) { ra.loi.push(c.loi); return ra }
-    const hang = H <= KD ? [[0, H]] : (() => { const a = H - KH - H1 < 200 ? H - KH - 200 : H1; return [[0, a], [a + KH, H]] })()
+    const loiz = sp.loai === 'tho' ? sp.vung.filter((v) => v.kieu === 'loi').map((v) => +v.cao_loi || CUA_CAO) : [], cat = loiz.length && Math.max(...loiz) === Math.min(...loiz) && H - loiz[0] >= 250 && loiz[0] <= KD ? loiz[0] : 0   // cắt tấm ngang đầu lối đi: hoành phi và ô góc thẳng một hàng
+    const hang = cat ? [[0, cat - KH], [cat, H]] : H <= KD ? [[0, H]] : (() => { const a = H - KH - H1 < 200 ? H - KH - 200 : H1; return [[0, a], [a + KH, H]] })()
     const op = (ten, p, y1, mau, loai = 'op') => ra.tam.push({ ten, loai, type: 2, p, y0: y1 - T, y1, mau })
     const xuong = (ten, a, b, z0, z1, y1) => op(ten, cn(a, b, z0, z1), y1, 'xuong', 'xuong')
     const chia = (a, b) => { const n = Math.ceil((b - a + KH) / (KR + KH)), w = (b - a - (n - 1) * KH) / n; return Array.from({ length: n }, (_, i) => [a + i * (w + KH), a + i * (w + KH) + w]) }
@@ -81,11 +88,20 @@ const tao = (chuan) => {
       })
     }
     // (1.48.0) tấm cắt CNC: hoa văn cân giữa tấm; toạ độ ô thủng tính từ góc trái dưới của chính tấm đó
-    const tamHoa = (v, i, a, b, z0, z1, y1) => { const w = r1(b - a), h = r1(z1 - z0), cao = h >= 900, vien = v.vien || (v.diem ? 30 : 80), vn = vien + (v.diem ? (v.diem_r || 80) + Hoa.NEP : 0); if (h < 240) return op('Tấm trơn', cn(a, b, z0, z1), y1, 'go')   // dải thấp quá: để trơn, hoa văn bị bẹp
-      const q = Hoa.hoa(v.hoa || 'van', w, h, { nan: v.nan || undefined, o: v.o || undefined, ...(cao ? { vien, diem: v.diem, diem_r: v.diem_r, ht: v.ht, ht_d: v.ht_d, ht_y: v.ht_y } : { vien: vn, vien_d: Math.min(vn, Math.max(40, h * 0.2)) }) })   // diềm, họa tiết chỉ đặt ở tấm cao; dải thấp phía trên giữ thẳng mép hoa văn
-      if (q.loi) { ra.loi.push(`Mảng ${i + 1} (tấm ${Math.round(w)} × ${Math.round(h)}): ${q.loi}`); return } op('Tấm hoa văn', cn(a, b, z0, z1), y1, 'go'); const t = ra.tam[ra.tam.length - 1]; t.lo = q.lo; t.w = w; t.h = h }
+    const tamHoa = (v, i, a, b, z0, z1, y1) => { const w = r1(b - a), h = r1(z1 - z0), loi = v.kieu === 'loi', duoi = z0 < 100; if (h < 240) return op('Tấm trơn', cn(a, b, z0, z1), y1, 'go')   // dải thấp quá: để trơn, hoa văn bị bẹp
+      const vien = v.vien || (v.diem ? 30 : 80), chung = { nan: v.nan || undefined, o: v.o || undefined }, vuong = v.goc && h >= 400 && w >= 400
+      const o = loi ? { ...chung, vien, vien_d: Math.min(vien, Math.max(40, h * 0.2)), ht: h - 2 * Math.min(vien, h * 0.2) >= 324 ? v.ht : '', ht_d: v.ht_d }   // hoành phi
+        : duoi ? { ...chung, vien, diem: v.diem, diem_r: v.diem_r, ht: v.ht, ht_d: v.ht_d, ht_y: v.ht_y, chan: v.chan, chan_ht: v.chan_ht }
+        : vuong ? { vien: 40, diem: 'chi', ht: v.goc } : { ...chung, vien: vien + (v.diem ? (v.diem_r || Hoa.DIEM[v.diem]?.r || 80) + Hoa.NEP : 0), vien_d: Math.min(vien, Math.max(40, h * 0.2)) }   // ô góc trên; không đặt họa tiết thì nối tiếp hoa văn, thẳng mép với tấm dưới
+      const q = Hoa.hoa((loi && v.hoa === 'sen') || (!loi && !duoi && (vuong || ['sen', 'tron'].includes(v.hoa))) ? 'tron' : v.hoa || 'vanx', w, h, o)
+      if (q.loi) { ra.loi.push(`Mảng ${i + 1} (tấm ${Math.round(w)} × ${Math.round(h)}): ${q.loi}`); return } op(q.lo.length ? 'Tấm hoa văn' : 'Tấm trơn', cn(a, b, z0, z1), y1, 'go'); if (!q.lo.length) return; const t = ra.tam[ra.tam.length - 1]; t.lo = v.hoa === 'sen' && duoi && (a + b) / 2 > sp.rong / 2 ? q.lo.map((p) => p.map(([x, y]) => [r1(w - x), y, 0]).reverse()) : q.lo; t.w = w; t.h = h }
+    // (tranh sen bên phải vách lật gương cho đối xứng với bên trái)
+    // hai ke góc hồi văn treo dưới hoành phi
+    const keGoc = (a, b, z, y1) => { const S = Math.min(KE_GOC, Math.floor((b - a) / 5)), k = Hoa.keGoc(S, KE_NAN); if (!k || S < 200) return; const r = (v) => Math.round(v * 1000) / 1000
+      for (const lat of [0, 1]) { const d = (p) => { const q = p.map(([x, y]) => [lat ? r(S - x) : x, r(S + y), 0]); return lat ? q.reverse() : q }, x = lat ? b - S : a, bao = d(k.bao); op('Ke góc hồi văn', bao.map(([p, q, c]) => [p + x, q + z - S, c]), y1, 'go', 'ke'); Object.assign(ra.tam[ra.tam.length - 1], { lo: k.lo.map(d), bao, w: S, h: S }) }
+      ra.phu_kien.push({ ten: 'Bắt ke góc hồi văn', sl: 2, ghi_chu: `Ke ${S} × ${S}, bắt vít hoặc chốt lên hoành phi và cạnh trụ, cách bắt theo xưởng.` }) }
     // khung bao đứng tự do: hai đố ngoài suốt cao, thanh trên + dưới lọt giữa, đố giữa chia tấm; tấm nằm giữa bề sâu đố
-    const khungBao = (v, i, a, b, z0, z1, ma) => { const ho = b - a - 2 * T, n = Math.max(1, Math.ceil((ho + T) / (KR + T))), w = (ho - (n - 1) * T) / n, th = (ten, type, x0, x1, u, z) => ra.tam.push({ ten, loai: 'do', type, x0, x1, y0: -DO_SAU, y1: 0, z0: u, z1: z, mau: 'go' })
+    const khungBao = (v, i, a, b, z0, z1, ma) => { const ho = b - a - 2 * T, n = v.kieu === 'loi' && ho <= KD && z1 - z0 - 2 * T <= KR ? 1 : Math.max(1, Math.ceil((ho + T) / (KR + T))), w = (ho - (n - 1) * T) / n, th = (ten, type, x0, x1, u, z) => ra.tam.push({ ten, loai: 'do', type, x0, x1, y0: -DO_SAU, y1: 0, z0: u, z1: z, mau: 'go' })
       th('Đố đứng', 1, a, a + T, z0, z1); th('Đố đứng', 1, b - T, b, z0, z1); th('Thanh dưới', 0, a + T, b - T, z0, z0 + T); th('Thanh trên', 0, a + T, b - T, z1 - T, z1)
       for (let j = 0; j < n; j++) { const q = a + T + j * (w + T); if (j) th('Đố giữa', 1, q - T, q, z0 + T, z1 - T); tamHoa(v, i, q, q + w, z0 + T, z1 - T, -(DO_SAU - T) / 2) }
       ra.phu_kien.push({ ten: 'Khung vách CNC', sl: 1, ghi_chu: `${ma}. ${Math.round(b - a)} × ${Math.round(z1 - z0)}, đố sâu ${DO_SAU}. Bắt vít xuyên đố vào cạnh tấm; ke sàn, trần, tường theo xưởng.` }) }
@@ -116,7 +132,7 @@ const tao = (chuan) => {
       if (sp.loai === 'tho') {
         const dat = sp.khung ? khungBao : tamTran; g.truoc = sp.khung ? -DO_SAU : -T   // anh Thanh: "bỏ khung đi nhé" → mặc định chỉ có tấm hoa văn
         if (v.kieu === 'loi') { const z = +v.cao_loi || CUA_CAO; if (z < 1900 || z > H) return ra.loi.push(`Mảng ${i + 1}: lối đi cao từ 1900 đến ${H}.`)
-          if (H - z >= 250) dat(v, i, a, b, z, H, ma); else if (H - z > 0.5) ra.luu_y.push(`Mảng ${i + 1}: trên lối đi còn hở ${Math.round(H - z)}, thấp quá nên không làm ô hoa văn.`); return }
+          if (H - z >= 250) { dat(v, i, a, b, z, H, ma); if (v.ke) keGoc(a, b, z, sp.khung ? -(DO_SAU - T) / 2 : 0) } else if (H - z > 0.5) ra.luu_y.push(`Mảng ${i + 1}: trên lối đi còn hở ${Math.round(H - z)}, thấp quá nên không làm ô hoa văn.`); return }
         if (!sp.khung) { for (const [z0, z1] of hang) for (const [p, q] of chia(a, b)) dat(v, i, p, q, z0, z1, ma); return }
         const m = Math.ceil((b - a + k0 * 2) / (KR + 2 * T + k0 * 2)), w1 = (b - a - (m - 1) * 2 * k0) / m
         for (const [z0, z1] of hang) for (let j = 0; j < m; j++) khungBao(v, i, a + j * (w1 + 2 * k0), a + j * (w1 + 2 * k0) + w1, z0, z1, ma); return
@@ -202,12 +218,15 @@ const tao = (chuan) => {
     return { json, sau: r1(-y), rong: sp.rong, base: ['x0', 'y0', 'z0'].map((k) => r1(Math.min(...ra.tam.map((t) => t[k])) - (k === 'y0' ? y : 0))),
       parts: ra.tam.map((t, i) => ({ ten: json.ModelSpace[i].Name, tu: json.ModelSpace[i].CabinetName, loai: t.lk || 'XUONG', phu: t.phu, khoan: t.khoan || C.KHONG_KHOAN, type: t.type, x0: t.x0, x1: t.x1, y0: t.y0 - y, y1: t.y1 - y, z0: t.z0, z1: t.z1 })) }
   }
-  function bangCat(ra) { const m = new Map(); for (const t of ra.tam) { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type], q = k.filter((_, j) => j !== i).sort((a, b) => b - a).map(r1), key = [t.ten, ...q, r1(k[i]), TENMAU[t.mau], t.p && t.p.some((e) => e[2]) ? 'cắt cong' : t.lo ? `cắt CNC ${t.lo.length} ô thủng` : ''].join('|'); m.set(key, (m.get(key) || 0) + 1) } return [...m].map(([k, sl]) => [...k.split('|'), sl]) }
+  function bangCat(ra) { const m = new Map(); for (const t of ra.tam) { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type], q = k.filter((_, j) => j !== i).sort((a, b) => b - a).map(r1), key = [t.ten, ...q, r1(k[i]), TENMAU[t.mau], t.p && t.p.some((e) => e[2]) ? 'cắt cong' : t.bao ? 'cắt CNC theo đường bao' : t.lo ? `cắt CNC ${t.lo.length} ô thủng` : ''].join('|'); m.set(key, (m.get(key) || 0) + 1) } return [...m].map(([k, sl]) => [...k.split('|'), sl]) }
   const m2 = (ra) => ra.tam.reduce((s, t) => { const k = [t.x1 - t.x0, t.y1 - t.y0, t.z1 - t.z0], i = [2, 0, 1][t.type]; return s + k.filter((_, j) => j !== i).reduce((a, b) => a * b) }, 0) / 1e6
-  const tuMau = (ma) => { const m = MAU.find((q) => q.ma === ma); return { ma: m.ma, loai: m.loai, rong: 4000, cao: 2700, vung: m.vung.map(([kieu, rong, hoa, them]) => (hoa ? { kieu, rong, hoa, ...them } : { kieu, rong })) } }
-  const hinhHoa = (ma) => Hoa.hoa(ma, 300, 300, { vien: 30, nan: 12, o: ma === 'vanx' ? 34 : Hoa.HOA[ma].vuong || ma === 'cheo' ? 120 : 40 }).lo.map((q) => duong(q, 6))   // hình nhỏ trên nút chọn
-  const dxfHoa = (sp, ra) => Hoa.dxf(ra.tam.filter((t) => t.lo).map((t, i) => ({ ten: `${sp.ma}-${i + 1} ${t.w}x${t.h}`, w: t.w, h: t.h, lo: t.lo })))
-  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T, HOA: Hoa.HOA, DIEM: Hoa.DIEM, HT: Hoa.HT, dxfHoa, hinhHoa, CUA_CAO }
+  const tuMau = (ma, W = 4000) => { const m = MAU.find((q) => q.ma === ma); return { ma: m.ma, loai: m.loai, rong: W, cao: 2700, vung: m.vung.map(([kieu, r, hoa, them]) => [kieu, kieu === 'loi' ? Math.min(r, Math.round(W * 0.0055) * 100) : r, hoa, them]).map(([kieu, rong, hoa, them]) => (hoa ? { kieu, rong, hoa, ...them } : { kieu, rong })) } }
+  const hinhHoa = (ma) => ma === 'tron' ? [] : Hoa.hoa(ma, 300, 300, { vien: 24, nan: 12, o: ma === 'vanx' ? 25 : ma === 'hoi' ? 21 : Hoa.HOA[ma].vuong || ma === 'cheo' ? 120 : 40 }).lo.map((q) => duong(q, 6))   // hình nhỏ trên nút chọn
+  /** Hình mặt đứng của một kiểu mẫu vách thờ, để làm hình nhỏ chọn kiểu: { rong, cao, d: đường SVG phần gỗ }. */
+  const nhoHinh = {}, hinhMau = (ma, rong = 4000, cao = 2700) => { const key = ma + rong + 'x' + cao; if (nhoHinh[key]) return nhoHinh[key]; const ra = dung({ ...tuMau(ma, rong), cao }), n = Math.round, D = (q, x, z) => 'M' + q.map((p) => `${n(p[0] + x)} ${n(cao - p[1] - z)}`).join('L') + 'Z'
+    return (nhoHinh[key] = { rong, cao, d: ra.tam.map((t) => D(t.bao || [[0, 0], [t.x1 - t.x0, 0], [t.x1 - t.x0, t.z1 - t.z0], [0, t.z1 - t.z0]], t.x0, t.z0) + (t.lo || []).map((q) => D(duong(q, 6), t.x0, t.z0)).join('')).join('') }) }
+  const dxfHoa = (sp, ra) => Hoa.dxf(ra.tam.filter((t) => t.lo).map((t, i) => ({ ten: `${sp.ma}-${i + 1} ${t.w}x${t.h}`, w: t.w, h: t.h, lo: t.lo, bao: t.bao })))
+  return { KIEU, MAU, S, dung, chenfeng, banVe, bangCat, m2, tuMau, chiaRong, duong, T, HOA: Hoa.HOA, DIEM: Hoa.DIEM, HT: Hoa.HT, dxfHoa, hinhHoa, hinhMau, CUA_CAO }
 }
   return { tao }
 });

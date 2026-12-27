@@ -253,15 +253,17 @@ NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap
 - `dist/` — chỉ lưu 4 tệp của kênh cập nhật (`mn-chenfeng.js`, `mn-chenfeng-sx.js`, `phien-ban.json`, `mn-chenfeng.user.js`); phần còn lại sinh bằng `node build.js`.
 - `tai-ve/` — zip tiện ích để cài (chỉ dựng lại khi sửa bộ nạp / manifest; mỗi lần dựng lại thì các máy phải cài lại một lần).
 
-## Vách CNC, vách phòng thờ (bản 1.48.0, 1.48.1)
+## Vách CNC, vách phòng thờ (bản 1.48.0 → 1.48.2)
 
-- **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*), chừa lối đi ở giữa hay một bên. Sáu kiểu dựng sẵn; đổi bề rộng, chiều cao lối đi, thêm bớt mảng như vách tivi.
+- **Phối vách → Vách phòng thờ:** vách đứng tự do bằng tấm cắt CNC, mặc định **không khung** (cần thì bật *Có khung đố*). **Mười một kiểu dựng sẵn, có hình để chọn:** Cổng Phúc Lộc Thọ, Sen đứng viền hồi văn, Chữ Phúc viền bát giác, Thọ tròn viền hồi văn, Vách hậu bàn thờ, Nan đứng hiện đại, Hồi văn vuông, Chữ vạn cổ chân đặc, Đồng tiền, Ô lồng, Kín cả vách.
+- **Bố cục theo vách thờ thật:** tấm cắt ngang đúng đầu lối đi, nên hoành phi và ô góc trên thẳng một hàng. Trụ có chân gỗ đặc gắn họa tiết, dưới hoành phi có hai ke góc hồi văn. Từng phần tắt bật và đổi được.
+- **Mười một nền:** chữ vạn cổ (vạn tự cẩm nghiêng 45°, mặc định nan 12 khe 12), chữ vạn đơn, hồi văn vuông, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo, tranh sen đứng, để trơn. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
+- **Họa tiết tròn:** chữ gỗ nổi trong lòng thủng (Phúc, Lộc, Thọ, Tâm, Đức), chữ Thọ tròn hình học, hoa sen, bộ ba Phúc Lộc Thọ. Từ 380 trở lên có vành hồi văn, nhỏ hơn thì vành khe; nhỏ nhất 300. Nét chữ rời được tự nối cầu gỗ 10 vào nhau, không rơi khi cắt.
+- **Viền diềm:** ô bát giác, hồi văn, chỉ góc, quả trám, đồng tiền. Bốn góc một ô riêng.
 - Mảng **Hoa văn CNC** dùng được cả ở vách tivi, vách đầu giường: tấm hoa văn áp lên tấm nền sáng.
-- Tám hoa văn: chữ vạn, chữ vạn chéo, ô lồng, nan đan, ô so le, song đứng, đồng tiền, mắt cáo. Chỉnh bề rộng nan, cỡ ô, viền; hoa văn tự chia chẵn ô và cân giữa tấm. Ô hẹp hơn dao hoặc nan mảnh quá thì báo đỏ.
-- **Họa tiết tròn:** chữ Phúc, Lộc, Thọ, Tâm, Đức cắt thủng trong đĩa gỗ, có vành khe quanh mép, hoặc đĩa trơn. Đường kính tự chọn tới 400, tâm cách đỉnh 28% chiều cao tấm; sửa được, nhỏ nhất 300. Lõi trong chữ có cầu gỗ 10 giữ lại, không rơi khi cắt.
-- **Viền diềm:** dải hoa văn chạy quanh tấm (ô vuông, quả trám, đồng tiền), bốn góc một ô riêng; dải rộng 80, sửa được. Họa tiết và diềm chỉ đặt ở tấm cao từ 900.
 - **Tải DXF tấm hoa văn:** đường bao và ô thủng nằm ở hai lớp riêng, cho máy CNC không chạy qua Chenfeng.
 - **Chưa thử trên Chenfeng thật:** ô thủng khi nhập vào Chenfeng. Vẽ thử một vách, xem tấm có thủng đúng và ra lệnh cắt không rồi hãy cắt ván.
 - **Chưa có:** cánh cửa ở lối đi, nhập hoa văn riêng từ file SVG.
-- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15, viền 80, dao Ø6, nan nhỏ nhất 10, cầu giữ lõi chữ 10, dải diềm 80. Đầu nét chữ nhọn: dao Ø6 bo tròn, khoảng 1–2% diện tích nét ở chữ cỡ 300.
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15 (chữ vạn cổ 12, ô 24), viền 80, dao Ø6, nan nhỏ nhất 10, cầu nối nét chữ 10, dải diềm 80 (hồi văn 60, chỉ góc 10), ke góc 300 nan 22. Trong họa tiết, gỗ giữa hai ô chỗ mảnh nhất còn 5; góc trong đã bo theo dao Ø6.
+- Hoa văn tự vẽ theo mẫu truyền thống, không chép tệp của phần mềm hay xưởng nào.
 - Mã ngoài: nét chữ lấy từ phông Noto Serif TC (giấy phép SIL OFL 1.1); phép cắt hình là Clipper 6.4.2 (giấy phép Boost 1.0).
