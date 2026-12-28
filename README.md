@@ -102,6 +102,7 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Vẽ vào Chenfeng:** đứng nhìn vào tường, bấm đầu **trái** của vách trên mép tường rồi bấm một điểm bên **phải**. Vách tự xoay theo tường, lưng nằm đúng mép tường. *Hoàn tác* ở thẻ Kết quả bỏ cả vách.
 - Dày ván, khổ ván, kiểu khoan lấy theo Chuẩn xưởng. Tấm ốp và xương không khoan lỗ; tủ trong vách khoan như tủ thường.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
+- **Dao cắt vách CNC của xưởng: Ø6** (xưởng xác nhận 12/2026), là cỡ để sẵn.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
 
 ## Chân tủ lùi 1 thân ván (bản 1.46.1)
@@ -265,6 +266,7 @@ NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap
 - **Tải DXF tấm hoa văn:** đường bao và ô thủng nằm ở hai lớp riêng, cho máy CNC không chạy qua Chenfeng.
 - **Chưa thử trên Chenfeng thật:** ô thủng khi nhập vào Chenfeng. Vẽ thử một vách, xem tấm có thủng đúng và ra lệnh cắt không rồi hãy cắt ván.
 - **Chưa có:** cánh cửa ở lối đi, nhập hoa văn riêng từ file SVG.
-- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15 (chữ vạn cổ 12, ô 24), viền 80, dao Ø6, nan nhỏ nhất 10, cầu nối nét chữ 10, dải diềm 80 (hồi văn 60, chỉ góc 10), ke góc 300 nan 22. Trong họa tiết, gỗ giữa hai ô chỗ mảnh nhất còn 5; góc trong đã bo theo dao Ø6.
+- **Dao cắt vách CNC của xưởng: Ø6** (xưởng xác nhận 12/2026), là cỡ để sẵn.
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đố sâu 80, lối đi cao 2200, nan 15 (chữ vạn cổ 12, ô 24), viền 80, nan nhỏ nhất 10, cầu nối nét chữ 10, dải diềm 80 (hồi văn 60, chỉ góc 10), ke góc 300 nan 22. Trong họa tiết, gỗ giữa hai ô chỗ mảnh nhất còn 5; góc trong đã bo theo dao Ø6.
 - Hoa văn tự vẽ theo mẫu truyền thống, không chép tệp của phần mềm hay xưởng nào.
 - Mã ngoài: nét chữ lấy từ phông Noto Serif TC (giấy phép SIL OFL 1.1); phép cắt hình là Clipper 6.4.2 (giấy phép Boost 1.0).
