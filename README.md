@@ -102,7 +102,63 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Vẽ vào Chenfeng:** đứng nhìn vào tường, bấm đầu **trái** của vách trên mép tường rồi bấm một điểm bên **phải**. Vách tự xoay theo tường, lưng nằm đúng mép tường. *Hoàn tác* ở thẻ Kết quả bỏ cả vách.
 - Dày ván, khổ ván, kiểu khoan lấy theo Chuẩn xưởng. Tấm ốp và xương không khoan lỗ; tủ trong vách khoan như tủ thường.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
+- **Bản 1.49.5, hết treo khi mở:** trước đó bấm Phối vách có thể làm Chrome đứng, vì vân đá được vẽ bằng cách làm mờ từng nét một. Máy có card đồ hoạ rảnh thì mất chừng một giây; lúc Chrome phải vẽ bằng phần mềm thì đứng từ 18 giây tới 4 phút. Nay vẽ hết nét rồi làm mờ một lần, mở dưới một giây ở cả hai trường hợp.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
+
+## Rãnh đèn dưới nóc và đợt (bản 1.49.3)
+
+- **Chọn ở đâu:** thẻ Tủ → khối **Rãnh đèn** → tích **Soi rãnh đèn LED dưới nóc và đợt**. Năm ô: **Soi ở** (nóc và đợt, chỉ nóc, chỉ đợt), **Cách mép trước** (mặc định 25), **Hai đầu rãnh** (chạy suốt tấm, hoặc dừng trước đầu tấm 30), **Rộng rãnh** (mặc định 12, từ 6 tới 30), **Sâu rãnh** (mặc định 8, bảng giữ lại ít nhất 6 mm thịt ván).
+- **Bảng tự làm gì:** soi một rãnh ở **mặt dưới** nóc và từng đợt cố định, chạy theo chiều ngang tấm. Rãnh đi theo tấm vào Chenfeng như một tạo hình (造型), máy CNC soi theo bản vẽ. Bảng cắt ghi "soi rãnh đèn …" trên từng tấm; phụ kiện thêm thanh LED (tổng chiều dài) và một nguồn.
+- **Rãnh và lỗ cam:** Chenfeng gặp rãnh **chạm** chén cam thì bỏ luôn cam đó mà không báo. Cam nằm cách hai đầu mặt chạm 50, chén Ø12, nên rãnh chạy suốt chỉ được nằm hẳn phía trước cam trước (cách mép trước tới 29 với rãnh rộng 12) hoặc hẳn phía sau cam sau. Trùng thì bảng tự cho rãnh **dừng trước mỗi đầu tấm 30** và ghi chú lý do. Vẽ xong bảng đếm lại: tấm nào thiếu rãnh hoặc mất cam thì báo.
+- **Tấm không soi (có ghi chú):** đợt ngay trên hộc ngăn kéo, tấm có tấm khác tì ngay dưới chỗ rãnh (nóc phủ hồi thì rãnh ngắt ở chỗ hồi, vách), ô bên dưới thấp hơn 200, tấm nghiêng, tấm bo cong, tấm khấu cột.
+- **Tủ cao:** cam của nóc ở mặt trên, rãnh ở mặt dưới, nên tấm nóc phải gia công hai mặt. Bảng nhắc việc này; chọn **Chỉ đợt** nếu xưởng không muốn lật tấm.
+- **Đã thử trên Chenfeng thật 27/12/2026** bằng cách đưa dữ liệu tấm vào: rãnh lên đúng mặt dưới, đúng chỗ, sâu 8, bán kính dao 3. Rãnh 29…41 và 59…71 giữ đủ 4 cam; rãnh 32…44, 34…46, 44…56, 56…68 chạy suốt thì mỗi đầu mất cam trước; rãnh dừng trước đầu tấm 30 thì đủ cam. Cam ở mặt kia mà đáy rãnh ăn tới cũng bị bỏ. Bấm nút Vẽ thì mới kiểm trên trang giả lập.
+- **Tủ bếp (bản 1.49.4, 1.49.5):** tủ bếp và tủ thường dùng chung một bộ số rãnh đèn (rộng 12, sâu 8, cách mép trước 25). Lời ghi rãnh LED dưới đáy tủ trên đổi từ cách mép trước 40 về **25**. Dải 40 … 52 cũ trùng chén cam trước (44 … 56); soi suốt theo lời ghi đó là cắt vào lỗ cam. Tủ bếp vẫn chỉ ghi lời trên tấm đáy và dòng phụ kiện, chưa đưa rãnh vào bản vẽ.
+- **Chưa làm:** rãnh dọc trên hồi và vách, đèn chữ L ở góc, rãnh đèn tủ bếp vẽ thẳng vào tấm, lỗ luồn dây (khoan khi lắp).
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** rãnh 12 × 8, cách mép trước 25, dừng trước đầu tấm 30, hở cam 3, ô thấp nhất 200, đoạn rãnh ngắn nhất 150, LED 10 W/m.
+
+## Tủ có kệ bo cong (bản 1.49.2)
+
+- **Chọn ở đâu:** Thư viện → nhóm **Kệ bo cong** (tủ áo 2 cánh 1100 + kệ 350, tủ áo 4 cánh 2000 + kệ 350, mỗi cỡ có bản kệ trái và kệ phải), hoặc tích **Kệ hở bo cong ở đầu tủ** trong khối Kệ bo cong rồi chọn **Kệ ở bên**, **Rộng kệ** (200 tới 600), **Bán kính bo** (mặc định 150), **Chân kệ** (cong theo kệ, hoặc thẳng lùi vào).
+- **Bảng tự làm gì:** kệ nằm trong ô Rộng của tủ, thay cho phào đứng bên đó. Đáy, nóc và các đợt kệ là tấm nằm **bo một góc trước phía ngoài**, khoan cam vào hồi và vào tấm hậu kệ (ván thùng). Đợt kệ bảng tự chia đều; cao độ nào trùng đợt hay đế bản lề ở mặt trong tấm hồi thì đổi số ô, không được nữa thì dời đợt, có ghi chú.
+- **Chân cong:** một dải cao bằng chân tủ, uốn theo mép đáy kệ. Vẽ trong Chenfeng là hình cong; bảng cắt lấy **phôi thẳng** (dài theo đường tim, dư 20). Vẽ xong bảng tự ghi ba ô kích thước tách đơn của tấm; ghi không được thì nhắc điền tay. Bán kính trong nhỏ hơn 60 thì đổi sang hai tấm chân thẳng.
+- **Lỗ thông trên hồi:** đáy và nóc kệ ngang đáy và nóc thùng, nên cam phía trước của hai bên trùng trục trên tấm hồi và hai lỗ mồi gặp nhau thành lỗ thông. Bảng ghi chú số lỗ đó; dùng ốc liên kết hai đầu, hoặc bật dời lỗ thông trong cấu hình khoan của Chenfeng.
+- **Vẽ vào Chenfeng:** bằng cách nhập tấm. Đã thử trên Chenfeng thật 27/12/2026 bằng cách đưa dữ liệu tấm vào (phần kệ của bản trái, cả tủ 29 tấm của bản phải): đủ tấm đúng hộp bao, cung đúng góc và đúng bán kính, chân cong không lỗ, phiếu dò lỗi 0 lỗi, ghi được ba ô kích thước tách đơn. Bấm nút Vẽ thì mới kiểm trên trang giả lập.
+- **Chưa làm:** cánh cong, bo cong cả hai đầu tủ, kệ bo cong đi cùng gầm cầu thang hoặc đợt nghiêng, dán cạnh đoạn cong (dán tay).
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** kệ rộng 350, bo R150, ô kệ khoảng 400, phôi chân dư 20, bán kính uốn nhỏ nhất 60, so le lỗ hai mặt hồi 32.
+
+## Tủ giày đợt nghiêng (bản 1.49.1)
+
+- **Chọn ở đâu:** Thư viện → nhóm **Tủ giày** (ba mẫu sâu 350: 800 × 1200, 1200 × 1200, 1000 × 2000), hoặc tích **Tủ giày: đợt nằm nghiêng** trong khối Tủ giày của thẻ Tủ rồi gõ **Góc nghiêng** (mặc định 15°, tối đa 30°, gõ 0 là đợt phẳng) và **Nẹp chặn cao** (mặc định 30, gõ 0 là không làm nẹp).
+- **Bảng tự làm gì:** mọi đợt của khoang không có ngăn kéo, suốt treo đều nằm nghiêng, **mép trước thấp**. Cao độ đợt gõ ở bảng khoang là mép trước, mặt dưới của đợt; đầu sau cao hơn. Tấm đợt cắt chẵn mm, mép sau sát hậu. Cạnh trước mỗi đợt có một **nẹp chặn giày** áp mặt vào cạnh đợt, mép dưới bằng mặt dưới đợt, nhô cao hơn mặt đợt đúng số đã gõ; đỉnh nẹp vừa chạm mặt trước thùng, không lấn ra cánh.
+- **Liên kết:** đợt nghiêng **bắt vít qua hồi / vách** vào hai đầu đợt, **không khoan cam**; nẹp bắt vít từ mặt nẹp vào cạnh đợt. Bảng kê ghi rõ hai việc này. Bản lề tự né vùng nẹp và đầu trước của đợt.
+- **Khoang có ngăn kéo hoặc suốt treo:** đợt vẫn phẳng, khoan cam như thường, bảng ghi chú khoang nào.
+- **Báo lỗi:** hai đợt quá sát (khe lọt giày giữa đỉnh nẹp và đợt trên dưới 60), đầu sau của đợt chạm nóc, thùng quá nông (tấm đợt dưới 150).
+- **Nhắc so le:** hai đợt nghiêng ở hai bên một vách mà gần cùng cao độ thì vít bắt qua vách của đợt này bị đầu đợt kia che. Bảng cảnh báo và nói phải so le ít nhất bao nhiêu (18 mm với góc 15°), hoặc bắt vít xiên từ trong khoang. Ba mẫu trong thư viện đã đặt so le sẵn.
+- **Vẽ vào Chenfeng:** bằng cách nhập tấm. Đã thử trên Chenfeng thật 27/12/2026 bằng cách đưa dữ liệu tấm của mẫu 800 × 1200 vào (37 tấm, 9 đợt nghiêng, 9 nẹp): đúng từng hộp bao, Chenfeng tự khoan cam cho thùng, không lỗ nào ở đợt và nẹp, phiếu dò lỗi 0 lỗi. Bấm nút Vẽ thì mới kiểm trên trang giả lập (đủ tấm, đúng chỗ, soát bằng hình thật), chưa bấm trên Chenfeng thật.
+- **Module trong Chenfeng:** Rộng / Sâu / Cao **chỉ để xem**. Muốn đổi cỡ thì sửa trong bảng rồi bấm Cập nhật.
+- **Chưa làm:** tủ có khấu cột (đợt để phẳng, có ghi chú), tủ gầm cầu thang có đợt nghiêng, đợt nghiêng mép trước cao, đợt kéo ra được. Bảng chưa ghi vị trí lỗ vít trên hồi; thợ vạch theo góc nghiêng.
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** khe lọt giày tối thiểu 60, tấm đợt nông nhất 150, tim vít cách mặt đợt bên kia vách ít nhất 8, bản lề né thêm phần đợt trong 80 tính từ mép trước hồi; cỡ và số đợt của ba mẫu.
+
+## Tủ gầm cầu thang (bản 1.49.0)
+
+- **Chọn ở đâu:** Thư viện → nhóm **Gầm cầu thang** (bốn mẫu: 2000 × 1300 và 3000 × 2400 kín tới sàn, mỗi mẫu hai chiều dốc), hoặc tích **Tủ gầm cầu thang** trong khối Gầm cầu thang của thẻ Tủ rồi gõ **Cao đầu thấp** và chọn **Đầu cao ở bên** trái / phải. Đầu cao lấy ô Cao phủ bì.
+- **Bảng tự làm gì:** dựng tủ một thân rồi cắt theo đường dốc. Hồi, vách cắt ngắn (cắt phẳng). Cánh, hậu, phào cắt xiên cạnh trên (CNC cắt theo đường bao). **Nóc dốc** là tấm thẳng nằm nghiêng, đặt lên đầu hồi / vách, **bắt vít, không khoan cam**; tủ tách nhiều thùng thì mỗi thùng một tấm nối trên hồi đôi, tấm còn dài hơn khổ ván thì nối thêm trên vách.
+- **Phần nhọn:** phào bên thấp là **tấm bù** hình tam giác hoặc hình thang. Đầu thấp của thùng phải cao hơn chân ít nhất 200; thấp hơn thì bảng báo lỗi và gợi ý tăng Cao đầu thấp hoặc nới tấm bù.
+- **Chỗ cấn dốc:** đợt cấn dốc thì bỏ và báo (kèm cao độ tối đa của khoang đó); suốt treo mất chỗ treo thì bỏ và báo; ngăn kéo cấn dốc là lỗi, phải hạ xuống hoặc chuyển sang khoang cao. Cánh có cạnh bản lề ngắn hơn 130: khoang một cánh tự đổi bản lề sang cạnh cao, khoang hai cánh thì bỏ cánh phía thấp và báo.
+- **Vẽ vào Chenfeng:** bằng cách nhập tấm (lệnh gốc không vẽ được tấm cắt xiên và tấm nằm nghiêng). Đã thử trên Chenfeng thật 26/12/2026 bằng cách đưa dữ liệu tấm vào: tủ 2000 × 1300 (24 tấm) và mẫu 3000 × 2400 kín tới sàn (35 tấm, nóc dốc hai tấm, tấm bù tam giác) đúng từng hộp bao, Chenfeng tự khoan cam, không lỗ nào của nóc dốc, phiếu dò lỗi 0 lỗi (tấm nằm nghiêng thì phiếu ghi rõ là không kiểm được va chạm). Bấm nút Vẽ thì mới kiểm trên trang giả lập (đủ tấm, đúng chỗ, hoàn tác sạch), chưa bấm trên Chenfeng thật.
+- **Module trong Chenfeng:** Rộng / Sâu / Cao của module **chỉ để xem**, không kéo giãn được: đổi một số là đổi độ dốc, mọi tấm xiên phải tính lại. Muốn đổi cỡ thì sửa trong bảng rồi bấm Cập nhật.
+- **Hình đứng:** nét đứt chỉ chiều mở cánh bám theo đa giác của cánh, không vẽ tới góc hộp bao.
+- **Soát sau khi vẽ:** nóc dốc nằm nghiêng nên hộp bao của nó trùm lên hồi, vách bên dưới. Bảng xét chỗ đè nhau của tấm nghiêng bằng hình thật; đặt sát (chạm tới 0,05) không tính là đè.
+- **Chưa làm:** tủ gầm cầu thang có khấu cột, hậu lọt lòng hoặc soi rãnh, tủ hai thân, táp và tủ bếp có dốc. Cánh xiên chưa khoét chén bản lề theo cạnh xiên (bản lề chỉ đặt trên cạnh đứng).
+- **Số tạm đặt, chưa hỏi xưởng [CĐ]:** đầu thấp của thùng cao hơn chân ít nhất 200; cạnh bản lề ngắn nhất 130; dốc không quá 60°; tấm đứng còn dưới 60 thì bỏ.
+
+## Mọi tấm khoan Cam12; đọc lõi Chenfeng kiểu đóng gói mới (bản 1.47.0)
+
+- **Kiểu khoan:** thùng, chân, phào, nẹp đều khoan **Cam12** (cam lỗ 12, không chốt gỗ). Trước đây thùng để Cam3Tp. Máy đang lưu chuẩn xưởng với thùng Cam3Tp thì lần mở đầu tự đổi sang Cam12 và báo một dòng; tên kiểu khoan tự gõ thì giữ. Đổi lại ở **Chuẩn xưởng → Kiểu khoan**.
+- Tủ **đã vẽ** trước bản này giữ đúng kiểu khoan lúc vẽ, bấm Cập nhật không tự đổi.
+- **Thăm dò lõi** (cuối thẻ Hướng dẫn) thấy lại sổ lệnh: Chenfeng đã đổi cách đóng gói mã từ bản 20261222, bảng đọc thêm các mô-đun trang đã nạp. Chỉ đọc.
+- **Tạo tấm trực tiếp** (`MNCFDriver.taoTam`, chưa gắn vào nút nào): gọi thẳng hàm tạo tấm của Chenfeng, cả lô trong một lệnh, một bước hoàn tác, Chenfeng tự khoan. Chỉ tấm chữ nhật; tấm không co giãn theo mẫu. Không tìm được hàm của Chenfeng thì từ chối, nơi gọi vẽ theo cách cũ.
 
 ## Chân tủ lùi 1 thân ván (bản 1.46.1)
 
@@ -237,7 +293,7 @@ node test/dich.test.js        # bảng dịch ghi chú tham số
 node test/phong.test.js       # thẻ Phòng
 node test/kiem.test.js        # dò lỗi sản xuất: quy tắc thiết kế + tấm và lỗ khoan thật (hàm thuần)
 node test/mau.test.js         # đổ màu: chia tấm của tủ thành nhóm thùng / cánh + phào / hậu, lọc màu (hàm thuần)
-# các bộ cần Playwright + Chromium: chuanhoa, ui, phong-ui, ext, nap, kho, doloi, mau-ui, xuatvan, sx, nk, goc
+# các bộ cần Playwright + Chromium: chuanhoa, ui, phong-ui, ext, nap, kho, doloi, mau-ui, xuatvan, sx, nk, goc, phoi, loi
 NODE_PATH=<node_modules> PLAYWRIGHT_BROWSERS_PATH=<trình duyệt> node test/nap.test.js
 ./phat-hanh.sh "ghi chú"      # dựng + thử + commit + đẩy lên main → các máy tự nhận
 ```

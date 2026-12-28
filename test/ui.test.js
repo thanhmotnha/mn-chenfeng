@@ -28,7 +28,7 @@ const inPage = {
 const S = (page, sel) => page.locator('#mncf-host').locator(sel);      // Playwright tự xuyên shadow DOM mở
 
 // (1.36.4) Thư viện thẻ hình (thay ô chọn + nút Dùng): bấm NHÓM (mở lưới nếu thẻ chưa hiện) rồi bấm THẺ data-ma; táp chỉ một mẫu → bấm nhóm Táp là dùng.
-const nhomMa = ma => (ma === '' || /^TA\d/.test(ma) ? 'tu' : /^(@TAP|TAP)/.test(ma) ? 'tap' : /^G\d/.test(ma) ? 'giuong' : /^V\d/.test(ma) ? 'vach' : 'bep');
+const nhomMa = ma => (/^GCT/.test(ma) ? 'gct' : /^TG-/.test(ma) ? 'giay' : /^TBC-/.test(ma) ? 'bocong' : ma === '' || /^TA\d/.test(ma) ? 'tu' : /^(@TAP|TAP)/.test(ma) ? 'tap' : /^G\d/.test(ma) ? 'giuong' : /^V\d/.test(ma) ? 'vach' : 'bep');
 async function chonMauL(L, ma) {
   const n = nhomMa(ma);
   if (n === 'tap') return L.locator('[data-act="tv-nhom"][data-nhom="tap"]').click();
@@ -77,7 +77,7 @@ async function open(browser, file, opt) {
 async function testPage(browser) {
   console.log('— Trang độc lập: kéo đợt, đặt ngăn kéo các loại');
   const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
-  ok(/v1\.46\.1/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
+  ok(/v1\.49\.5/.test(await S(page, '.brand').innerText()), 'ghi đúng phiên bản');
   // bản 1.27 — BẢNG ÍT CHỮ, ÍT THẺ (anh Thanh 05/10/2026 20:17: "giao diện hơi rườm rà"; 20:52: "nhiều chữ quá a đọc k quen").
   // Trang độc lập: thẻ làm việc Tủ · Phòng · Kết quả + nút ⚙ (Chuẩn xưởng, Hướng dẫn nằm ở hàng thẻ phụ); chữ hướng dẫn ẩn sẵn, nút "?" bật lại và máy nhớ.
   {
@@ -107,7 +107,7 @@ async function testPage(browser) {
   // bản 1.28: một hàng "Tủ có sẵn" ở cuối thẻ (mục đầu = tủ mặc định), mô tả nằm ở title của từng mục
   // (1.36.4 — anh Thanh 16/10/2026: "Các thư viện này ra có hình được k") Thư viện = hàng NHÓM chip + lưới THẺ HÌNH; bấm thẻ là dùng luôn (không còn ô chọn + nút Dùng)
   { ok((await S(page, '[data-ui="mau"]').count()) === 0 && (await S(page, '[data-act="mau"]').count()) === 0, 'không còn ô chọn chữ + nút Dùng');
-    ok(JSON.stringify(await S(page, '[data-act="tv-nhom"]').evaluateAll(bs => bs.map(b => b.textContent.trim()))) === JSON.stringify(['Tủ áo', 'Táp', 'Giường', 'Vách', 'Bếp']), 'hàng nhóm: Tủ áo · Táp · Giường · Vách · Bếp');
+    ok(JSON.stringify(await S(page, '[data-act="tv-nhom"]').evaluateAll(bs => bs.map(b => b.textContent.trim()))) === JSON.stringify(['Tủ áo', 'Táp', 'Giường', 'Vách', 'Bếp', 'Gầm cầu thang', 'Tủ giày', 'Kệ bo cong']), 'hàng nhóm: Tủ áo · Táp · Giường · Vách · Bếp · Gầm cầu thang · Tủ giày');
     ok(await S(page, '[data-ui="tv-luoi"]').isHidden() && (await S(page, '[data-act="tv-the"]').count()) === 0, 'lúc mở bảng: lưới gập, chưa dựng thẻ nào (dựng lười)');
     const tcs = await S(page, '.tcs').boundingBox(), dims = await S(page, '.dims').boundingBox();
     ok(tcs && dims && tcs.y < dims.y, 'thư viện nằm ĐẦU thẻ Tủ (trên ô kích thước)', [tcs, dims]);
@@ -572,7 +572,7 @@ async function testOldSaved(browser) {
   await page.reload();
   await page.waitForFunction(() => window.MNCF && window.MNCF.app && window.MNCF.app.getModel());
   h = await hau();
-  ok(h.length === 4 && h.every(x => x[0] === 17.5 && x[3] === 'Cam3Tp') && !/Hậu đã đổi/.test(await page.evaluate(inPage.status)), 'chọn lại hậu dày ở bản mới → mở lại vẫn hậu dày, không báo đổi nữa', h);
+  ok(h.length === 4 && h.every(x => x[0] === 17.5 && x[3] === 'Cam12') && !/Hậu đã đổi/.test(await page.evaluate(inPage.status)), 'chọn lại hậu dày ở bản mới → mở lại vẫn hậu dày, không báo đổi nữa', h);
   ok(errs.length === 0, 'không lỗi JS', errs);
   await ctx.close();
 }
@@ -589,7 +589,7 @@ async function testHau(browser) {
   ok((await S(page, '#mncf-hau-lui').count()) === 0 && (await S(page, '#mncf-hau-ranh_sau').count()) === 0, 'các ô của hậu soi rãnh ẩn khi đang chọn hậu phủ');
   await S(page, '#mncf-hau-kieu').selectOption('day'); await page.waitForTimeout(350);
   h = await hau();
-  ok((await S(page, '#mncf-hau-t').inputValue()) === '17.5' && h.length === 4 && h.every(x => x[0] === 17.5 && x[1] === 562.5 && x[3] === 'Cam3Tp') && (await S(page, '#mncf-hau-mep').count()) === 0, 'đổi sang hậu dày: dày 17,5, lọt lòng, khoan cam; các ô của hậu phủ ẩn', h);
+  ok((await S(page, '#mncf-hau-t').inputValue()) === '17.5' && h.length === 4 && h.every(x => x[0] === 17.5 && x[1] === 562.5 && x[3] === 'Cam12') && (await S(page, '#mncf-hau-mep').count()) === 0, 'đổi sang hậu dày: dày 17,5, lọt lòng, khoan cam; các ô của hậu phủ ẩn', h);
   await S(page, '#mncf-hau-kieu').selectOption('mong'); await page.waitForTimeout(350);
   ok(/^6[.,]5$/.test(await S(page, '#mncf-hau-t').inputValue()) && (await S(page, '#mncf-hau-lui').count()) === 1, 'đổi sang hậu soi rãnh: dày 6,5 (bản 1.30 — xưởng không có ván 5), hiện các ô của hậu soi rãnh', await S(page, '#mncf-hau-t').inputValue());
   await S(page, '#mncf-hau-kieu').selectOption('phu'); await page.waitForTimeout(350);
@@ -2143,9 +2143,245 @@ async function testCad(browser) {
     await c2.close(); }
 }
 
+// (1.49.0) Tủ gầm cầu thang: nhóm thư viện, khối nhập, hình đứng có tấm cắt xiên, bật / tắt
+async function testGamCauThang(browser) {
+  const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
+  const sp = () => page.evaluate(() => window.MNCF.app.getSpec()), md = () => page.evaluate(() => { const M = window.MNCF.app.getModel(); return { loi: M.errors, cb: M.warnings, noc: M.parts.filter(p => p.nghieng).length, xien: M.parts.filter(p => p.dg && !p.nghieng).length, doc: M.info.doc || null }; });
+  const gct = S(page, '[data-ui="gct"]');
+  ok(await gct.isVisible() && !(await S(page, '[data-k="doc.bat"]').isChecked()) && (await S(page, '[data-k="doc.thap"]').count()) === 0, 'tủ thường: khối Gầm cầu thang có hộp bật, chưa bật, chưa hiện ô số');
+  await chonMau(page, 'GCT-2000-P');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.doc && s.rong === 2000; });
+  let s1 = await sp(), m1 = await md();
+  ok(s1.doc.thap === 420 && s1.doc.ben_cao === 'phai' && s1.than.cao_duoi === 0 && s1.phao.tren === 0 && !s1.loai_sp, 'bấm thẻ GCT-2000-P: thông số gầm cầu thang, vẫn là tủ', s1.doc);
+  ok(m1.loi.length === 0 && m1.noc === 1 && m1.xien >= 8 && m1.doc, 'dựng không lỗi: 1 nóc dốc, cánh / hậu / phào cắt xiên', m1);
+  ok(await S(page, '[data-k="doc.bat"]').isChecked() && (await S(page, '[data-k="doc.thap"]').inputValue()) === '420' && (await S(page, '[data-k="doc.ben_cao"]').inputValue()) === 'phai', 'khối nhập hiện đúng: đã bật, cao đầu thấp 420, đầu cao bên phải');
+  ok((await S(page, '[data-k="rong"]').inputValue()) === '2000' && (await S(page, '[data-k="cao"]').inputValue()) === '1300' && (await S(page, '[data-k="than.cao_duoi"]').inputValue()) === '0', 'ô rộng / cao / thân dưới theo mẫu');
+  ok((await S(page, '.view svg polygon[data-dg="1"]').count()) >= 9, 'hình đứng: tấm cắt xiên và nóc dốc vẽ bằng đa giác', await S(page, '.view svg polygon[data-dg="1"]').count());
+  ok(await S(page, '[data-act="tv-nhom"][data-nhom="gct"]').evaluate(b => b.classList.contains('dang')) && (await S(page, '[data-act="tv-the"][data-ma="GCT-2000-P"]').getAttribute('aria-pressed')) === 'true', 'nhóm Gầm cầu thang và thẻ đang dùng sáng');
+  // đổi bên cao, đổi cao đầu thấp
+  await S(page, '[data-k="doc.ben_cao"]').selectOption('trai');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().doc.ben_cao === 'trai');
+  await S(page, '[data-k="doc.thap"]').fill('500');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.doc && M.info.doc.thap === 500 && M.info.doc.ben_cao === 'trai'; });
+  m1 = await md();
+  ok(m1.loi.length === 0 && m1.noc === 1 && (await S(page, '[data-k="doc.thap"]').inputValue()) === '500', 'đổi đầu cao sang trái, đầu thấp 500: dựng lại không lỗi, ô số giữ chữ đang gõ', m1);
+  ok((await S(page, '[data-act="tv-the"][data-ma="GCT-2000-P"]').getAttribute('aria-pressed')) === 'false', 'đã sửa: thẻ mẫu thôi sáng');
+  // xem 3D không lỗi
+  await S(page, '[data-act="xem-3d"]').click();
+  ok((await S(page, '.view svg').count()) >= 1, 'hình 3D của tủ gầm cầu thang dựng được');
+  await S(page, '[data-act="xem-3d"]').click();
+  // tắt → tủ một thân thường; bật lại → có số mặc định
+  await S(page, '[data-k="doc.bat"]').uncheck();
+  await page.waitForFunction(() => !window.MNCF.app.getSpec().doc && !window.MNCF.app.getModel().info.doc);      // hình dựng lại sau một nhịp trễ
+  m1 = await md();
+  ok(m1.noc === 0 && m1.xien === 0 && (await S(page, '[data-k="doc.thap"]').count()) === 0, 'bỏ chọn: hết dốc, ô số ẩn', m1);
+  await S(page, '[data-k="doc.bat"]').check();
+  await page.waitForFunction(() => !!window.MNCF.app.getSpec().doc && !!window.MNCF.app.getModel().info.doc);
+  s1 = await sp();
+  ok(s1.doc.thap > 0 && s1.doc.ben_cao === 'phai' && (await S(page, '[data-k="doc.thap"]').isVisible()), 'bật lại: có cao đầu thấp mặc định, hiện ô số', s1.doc);
+  // sang mẫu tủ áo: hết dốc; sang táp: khối ẩn
+  await chonMau(page, 'TA2-1000');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().rong === 1000);
+  ok(!(await sp()).doc && !(await S(page, '[data-k="doc.bat"]').isChecked()), 'bấm mẫu tủ áo: hết dốc, hộp bật tắt');
+  await chonMau(page, '@TAP');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().loai_sp === 'tap');
+  ok(await gct.isHidden(), 'táp: không có khối Gầm cầu thang');
+  ok(!errs.length, 'gầm cầu thang: không lỗi JS', errs);
+  await ctx.close();
+}
+
+// (1.49.1) Tủ giày đợt nghiêng: nhóm thư viện, khối nhập, đổi góc / nẹp, bật / tắt
+async function testTuGiay(browser) {
+  const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
+  const sp = () => page.evaluate(() => window.MNCF.app.getSpec()), md = () => page.evaluate(() => { const M = window.MNCF.app.getModel(); return { loi: M.errors, ng: M.parts.filter(p => p.loai === 'DOT' && p.nghieng).length, phang: M.parts.filter(p => p.loai === 'DOT' && !p.nghieng).length, nep: M.parts.filter(p => p.loai === 'NEP' && p.nghieng).length, dn: M.info.dot_nghieng || null }; });
+  const kh = S(page, '[data-ui="giay"]');
+  ok(await kh.isVisible() && !(await S(page, '[data-k="dot_nghieng.bat"]').isChecked()) && (await S(page, '[data-k="dot_nghieng.goc"]').count()) === 0, 'tủ thường: khối Tủ giày có hộp bật, chưa bật, chưa hiện ô số');
+  await chonMau(page, 'TG-800');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.dot_nghieng && s.rong === 800; });
+  let s1 = await sp(), m1 = await md();
+  ok(s1.dot_nghieng.goc === 15 && s1.dot_nghieng.nep === 30 && s1.sau_thung === 350 && !s1.loai_sp && !s1.doc, 'bấm thẻ TG-800: thông số tủ giày, vẫn là tủ', s1.dot_nghieng);
+  ok(m1.loi.length === 0 && m1.ng === 9 && m1.nep === 9 && m1.phang === 0 && m1.dn && m1.dn.so === 9, 'dựng không lỗi: 9 đợt nghiêng, 9 nẹp chặn', m1);
+  ok(await S(page, '[data-k="dot_nghieng.bat"]').isChecked() && (await S(page, '[data-k="dot_nghieng.goc"]').inputValue()) === '15' && (await S(page, '[data-k="dot_nghieng.nep"]').inputValue()) === '30', 'khối nhập hiện đúng: đã bật, góc 15, nẹp 30');
+  ok((await S(page, '[data-k="rong"]').inputValue()) === '800' && (await S(page, '[data-k="cao"]').inputValue()) === '1200' && (await S(page, '[data-k="sau_thung"]').inputValue()) === '350', 'ô rộng / cao / sâu theo mẫu');
+  ok((await S(page, '.view svg [data-dot-nghieng="1"]').count()) === 9, 'hình đứng: 9 đợt nghiêng tô nhạt', await S(page, '.view svg [data-dot-nghieng="1"]').count());
+  ok(await S(page, '[data-act="tv-nhom"][data-nhom="giay"]').evaluate(b => b.classList.contains('dang')) && (await S(page, '[data-act="tv-the"][data-ma="TG-800"]').getAttribute('aria-pressed')) === 'true', 'nhóm Tủ giày và thẻ đang dùng sáng');
+  // đổi góc, bỏ nẹp
+  await S(page, '[data-k="dot_nghieng.goc"]').fill('20');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.dot_nghieng && M.info.dot_nghieng.goc === 20; });
+  m1 = await md();
+  ok(m1.loi.length === 0 && m1.ng === 9 && (await S(page, '[data-k="dot_nghieng.goc"]').inputValue()) === '20', 'góc 20: dựng lại không lỗi, ô số giữ chữ đang gõ', m1);
+  ok((await S(page, '[data-act="tv-the"][data-ma="TG-800"]').getAttribute('aria-pressed')) === 'false', 'đã sửa: thẻ mẫu thôi sáng');
+  await S(page, '[data-k="dot_nghieng.nep"]').fill('0');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.dot_nghieng && M.info.dot_nghieng.nep === 0; });
+  m1 = await md();
+  ok(m1.loi.length === 0 && m1.ng === 9 && m1.nep === 0, 'nẹp 0: không còn nẹp chặn', m1);
+  // xem 3D không lỗi
+  await S(page, '[data-act="xem-3d"]').click();
+  ok((await S(page, '.view svg').count()) >= 1, 'hình 3D của tủ giày dựng được');
+  await S(page, '[data-act="xem-3d"]').click();
+  // tắt → đợt phẳng; bật lại → số mặc định
+  await S(page, '[data-k="dot_nghieng.bat"]').uncheck();
+  await page.waitForFunction(() => !window.MNCF.app.getSpec().dot_nghieng && !window.MNCF.app.getModel().info.dot_nghieng);
+  m1 = await md();
+  ok(m1.ng === 0 && m1.phang === 9 && (await S(page, '[data-k="dot_nghieng.goc"]').count()) === 0, 'bỏ chọn: đợt phẳng lại, ô số ẩn', m1);
+  await S(page, '[data-k="dot_nghieng.bat"]').check();
+  await page.waitForFunction(() => !!window.MNCF.app.getSpec().dot_nghieng && !!window.MNCF.app.getModel().info.dot_nghieng);
+  s1 = await sp();
+  ok(s1.dot_nghieng.goc === 15 && s1.dot_nghieng.nep === 30 && (await S(page, '[data-k="dot_nghieng.goc"]').isVisible()), 'bật lại: góc 15, nẹp 30, hiện ô số', s1.dot_nghieng);
+  // sang gầm cầu thang: hết đợt nghiêng, hộp bật khoá; sang tủ áo: sâu thùng về 580; sang táp: khối ẩn
+  await chonMau(page, 'GCT-2000-P');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.doc && s.rong === 2000; });
+  ok(!(await sp()).dot_nghieng && !(await S(page, '[data-k="dot_nghieng.bat"]').isChecked()) && await S(page, '[data-k="dot_nghieng.bat"]').isDisabled(), 'gầm cầu thang: không đợt nghiêng, hộp bật khoá');
+  await chonMau(page, 'TG-1200');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.dot_nghieng && s.rong === 1200; });
+  s1 = await sp(); m1 = await md();
+  ok(!s1.doc && m1.loi.length === 0 && m1.ng === 12, 'gầm cầu thang → TG-1200: hết dốc, 12 đợt nghiêng', m1);
+  await chonMau(page, 'TA2-1000');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().rong === 1000);
+  s1 = await sp();
+  ok(!s1.dot_nghieng && s1.sau_thung === 580 && !(await S(page, '[data-k="dot_nghieng.bat"]').isChecked()), 'bấm mẫu tủ áo: hết đợt nghiêng, sâu thùng về 580', s1.sau_thung);
+  await chonMau(page, '@TAP');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().loai_sp === 'tap');
+  ok(await kh.isHidden(), 'táp: không có khối Tủ giày');
+  ok(!errs.length, 'tủ giày: không lỗi JS', errs);
+  await ctx.close();
+}
+
+// (1.49.2) Kệ bo cong đầu tủ: nhóm thư viện, khối nhập, đổi bên / rộng / bán kính / chân, bật / tắt
+async function testRanhDen(browser) {
+  const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
+  const sp = () => page.evaluate(() => window.MNCF.app.getSpec()), md = () => page.evaluate(() => { const M = window.MNCF.app.getModel(); return { loi: M.errors, den: M.info.den || null, tam: M.parts.filter(p => p.den).map(p => p.ten), ranh: M.parts.filter(p => p.den).map(p => p.holes.filter(h => h.den).map(h => [h.u, h.v, h.w, h.h, h.sau])), ghi: M.notes.filter(x => /đèn/.test(x)), pk: (M.phu_kien || []).filter(x => /LED/.test(x.ten)).length }; });
+  const kh = S(page, '[data-ui="den"]');
+  ok(await kh.isVisible() && !(await S(page, '[data-k="den.bat"]').isChecked()) && (await S(page, '[data-k="den.cach"]').count()) === 0, 'tủ thường: khối Rãnh đèn có hộp bật, chưa bật, chưa hiện ô số');
+  ok(!('den' in (await sp())) && !(await md()).den, 'chưa bật: thông số và mô hình không có rãnh đèn');
+  await S(page, '[data-k="den.bat"]').check();
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.den && M.info.den.ranh > 0; });
+  let s1 = await sp(), m1 = await md();
+  ok(JSON.stringify(s1.den) === JSON.stringify({ bat: 1, cho: 'ca', cach: 25, rong: 12, sau: 8, dau: 'suot' }), 'bật: thông số mặc định (nóc và đợt, cách mép 25, rãnh 12 × 8, chạy suốt)', s1.den);
+  ok(m1.loi.length === 0 && m1.den.ranh > 0 && m1.den.dung.length === 0 && m1.ranh.every(r => r.every(h => h[0] === 25 && h[1] === 0 && h[2] === 12 && h[4] === 8)) && m1.pk === 2, 'dựng không lỗi: rãnh 12 × 8 cách mép 25 chạy suốt, có thanh LED và nguồn ở phụ kiện', m1);
+  ok((await S(page, '[data-k="den.cho"]').inputValue()) === 'ca' && (await S(page, '[data-k="den.cach"]').inputValue()) === '25' && (await S(page, '[data-k="den.rong"]').inputValue()) === '12' && (await S(page, '[data-k="den.sau"]').inputValue()) === '8' && (await S(page, '[data-k="den.dau"]').inputValue()) === 'suot', 'khối nhập hiện đủ năm ô với số mặc định');
+  { const chu = await kh.evaluate(e => e.textContent); ok(/chạm lỗ cam/.test(chu) && /mặt dưới/.test(chu), 'có dòng giải thích: rãnh ở mặt dưới, chạm cam thì Chenfeng bỏ cam', chu.slice(0, 200)); }
+  const tam0 = m1.tam.length;
+  // chỉ đợt
+  await S(page, '[data-k="den.cho"]').selectOption('dot');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.den && M.info.den.cho === 'dot'; });
+  m1 = await md();
+  ok(m1.tam.length > 0 && m1.tam.length < tam0 && m1.tam.every(t => t === 'Đợt'), 'chọn Chỉ đợt: nóc hết rãnh', m1.tam);
+  await S(page, '[data-k="den.cho"]').selectOption('ca');
+  // cách mép 40: trùng cam → rãnh dừng trước đầu tấm, có ghi chú
+  await S(page, '[data-k="den.cach"]').fill('40');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.den && M.info.den.cach === 40 && M.info.den.cho === 'ca'; });
+  m1 = await md();
+  ok(m1.loi.length === 0 && m1.den.dung.length === m1.den.tam && m1.ranh.every(r => r.every(h => h[0] === 40 && h[1] === 30)) && m1.ghi.some(x => /rãnh dừng trước đầu tấm 30/.test(x)) && (await S(page, '[data-k="den.cach"]').inputValue()) === '40', 'cách mép 40: mọi rãnh dừng trước đầu tấm 30, có ghi chú, ô đang gõ giữ chữ', [m1.den, m1.ghi]);
+  await S(page, '[data-k="den.cach"]').fill('25');
+  await S(page, '[data-k="den.dau"]').selectOption('dung');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.den && M.info.den.cach === 25 && M.info.den.dau === 'dung'; });
+  m1 = await md();
+  ok(m1.ranh.every(r => r.every(h => h[1] === 30)) && m1.den.dung.length === 0, 'chọn Dừng trước đầu tấm: rãnh dừng 30 mỗi đầu', m1.ranh);
+  // xem 3D, bảng cắt không lỗi
+  await S(page, '[data-act="xem-3d"]').click();
+  await page.waitForTimeout(400);
+  ok(errs.length === 0, 'rãnh đèn: xem 3D không lỗi JS', errs);
+  // lưu rồi mở lại: còn nguyên
+  const luu = await page.evaluate(() => JSON.stringify(window.MNCF.app.getSpec().den));
+  await page.reload(); await page.waitForFunction(() => window.MNCF && window.MNCF.app && window.MNCF.app.getModel());
+  ok((await page.evaluate(() => JSON.stringify(window.MNCF.app.getSpec().den))) === luu && await S(page, '[data-k="den.bat"]').isChecked(), 'tải lại trang: rãnh đèn còn nguyên, hộp vẫn bật', luu);
+  // tắt
+  await S(page, '[data-k="den.bat"]').uncheck();
+  await page.waitForFunction(() => !window.MNCF.app.getModel().info.den);
+  s1 = await sp(); m1 = await md();
+  ok(!('den' in s1) && m1.tam.length === 0 && m1.pk === 0 && (await S(page, '[data-k="den.cach"]').count()) === 0, 'tắt: hết rãnh, hết phụ kiện LED, ô số ẩn đi');
+  // đổi sang tủ bếp: khối ẩn
+  await S(page, '[data-k="den.bat"]').check();
+  await page.waitForFunction(() => !!window.MNCF.app.getModel().info.den);
+  await chonMau(page, await page.evaluate(() => window.MNCFCore.MAU_BEP_TV[0].ma));
+  await page.waitForFunction(() => window.MNCF.app.getSpec().loai_sp === 'bep');
+  ok(!(await kh.isVisible()) && !('den' in (await sp())), 'sang tủ bếp: khối Rãnh đèn ẩn, thông số bỏ khoá den');
+  ok(errs.length === 0, 'rãnh đèn: không lỗi JS', errs);
+  await ctx.close();
+}
+
+async function testBoCong(browser) {
+  const { ctx, page, errs } = await open(browser, path.join(DIST, 'mn-chenfeng.html'));
+  const sp = () => page.evaluate(() => window.MNCF.app.getSpec()), md = () => page.evaluate(() => { const M = window.MNCF.app.getModel(), ke = M.parts.filter(p => p.ke_bc); return { loi: M.errors, nam: ke.filter(p => p.type === 0 && p.bo_goc).length, x: ke.length ? [Math.min(...ke.map(p => p.x0)), Math.max(...ke.map(p => p.x1))] : null, chan: ke.filter(p => p.loai === 'CHAN').map(p => p.ten), phao: M.parts.filter(p => p.loai === 'PHAO').map(p => p.ten), bc: M.info.bo_cong || null }; });
+  const kh = S(page, '[data-ui="bocong"]');
+  ok(await kh.isVisible() && !(await S(page, '[data-k="bo_cong.bat"]').isChecked()) && (await S(page, '[data-k="bo_cong.rong"]').count()) === 0, 'tủ thường: khối Kệ bo cong có hộp bật, chưa bật, chưa hiện ô số');
+  await chonMau(page, 'TBC-1450-T');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.bo_cong && s.rong === 1450; });
+  let s1 = await sp(), m1 = await md();
+  ok(s1.bo_cong.ben === 'trai' && s1.bo_cong.rong === 350 && s1.bo_cong.r === 150 && s1.bo_cong.chan === 'cong' && s1.phao.trai === 350 && !s1.loai_sp, 'bấm thẻ TBC-1450-T: thông số kệ bo cong, vẫn là tủ', [s1.bo_cong, s1.phao]);
+  ok(m1.loi.length === 0 && m1.nam === 8 && m1.x[0] === 0 && m1.x[1] === 350 && m1.chan.join() === 'Chân cong' && !m1.phao.includes('Phào trái') && m1.phao.includes('Phào phải'), 'dựng không lỗi: đáy, nóc, 6 đợt bo góc ở bên trái, chân cong, không còn phào trái', m1);
+  ok(await S(page, '[data-k="bo_cong.bat"]').isChecked() && (await S(page, '[data-k="bo_cong.ben"]').inputValue()) === 'trai' && (await S(page, '[data-k="bo_cong.rong"]').inputValue()) === '350' && (await S(page, '[data-k="bo_cong.r"]').inputValue()) === '150' && (await S(page, '[data-k="bo_cong.chan"]').inputValue()) === 'cong', 'khối nhập hiện đúng: đã bật, trái, 350, R150, chân cong');
+  ok(await S(page, '.dims ~ * [data-k="phao.trai"], [data-k="phao.trai"]').first().isDisabled() && !(await S(page, '[data-k="phao.phai"]').first().isDisabled()), 'ô phào trái khoá (chỗ đó là kệ), ô phào phải vẫn gõ được');
+  ok(await S(page, '[data-act="tv-nhom"][data-nhom="bocong"]').evaluate(b => b.classList.contains('dang')) && (await S(page, '[data-act="tv-the"][data-ma="TBC-1450-T"]').getAttribute('aria-pressed')) === 'true', 'nhóm Kệ bo cong và thẻ đang dùng sáng');
+  // đổi bên
+  await S(page, '[data-k="bo_cong.ben"]').selectOption('phai');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.bo_cong && M.info.bo_cong.ben === 'phai'; });
+  s1 = await sp(); m1 = await md();
+  ok(s1.phao.phai === 350 && s1.phao.trai === 50 && m1.loi.length === 0 && m1.x[0] === 1100 && m1.x[1] === 1450 && m1.phao.includes('Phào trái') && !m1.phao.includes('Phào phải'), 'đổi sang phải: kệ sang phải, phào trái về 50', [s1.phao, m1.x, m1.phao]);
+  ok(await S(page, '[data-k="phao.phai"]').first().isDisabled() && !(await S(page, '[data-k="phao.trai"]').first().isDisabled()), 'ô phào phải khoá, ô phào trái mở');
+  await page.waitForFunction(() => { const b = document.querySelector('[data-act="tv-the"][data-ma="TBC-1450-P"]'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 3000 }).catch(() => {});
+  ok((await S(page, '[data-act="tv-the"][data-ma="TBC-1450-P"]').getAttribute('aria-pressed')) === 'true', 'thẻ bên phải sáng', await S(page, '[data-act="tv-the"][aria-pressed="true"]').evaluateAll(bs => bs.map(b => b.dataset.ma)));
+  // đổi rộng, bán kính, chân
+  await S(page, '[data-k="bo_cong.rong"]').fill('400');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.bo_cong && M.info.bo_cong.rong === 400; });
+  m1 = await md();
+  ok(m1.loi.length === 0 && m1.x[0] === 1050 && (await S(page, '[data-k="bo_cong.rong"]').inputValue()) === '400' && (await S(page, '[data-k="phao.phai"]').first().inputValue()) === '400', 'rộng kệ 400: dựng lại, ô đang gõ giữ chữ, ô phào chạy theo', m1.x);
+  ok((await S(page, '[data-act="tv-the"][data-ma="TBC-1450-P"]').getAttribute('aria-pressed')) === 'false', 'đã sửa: thẻ mẫu thôi sáng');
+  await S(page, '[data-k="bo_cong.r"]').fill('390');
+  await page.waitForFunction(() => window.MNCF.app.getModel().errors.some(x => /bán kính/i.test(x)));
+  ok(true, 'bán kính 390 trên kệ 400: báo lỗi bán kính quá lớn');
+  await S(page, '[data-k="bo_cong.r"]').fill('80');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return !M.errors.length && M.info.bo_cong && M.info.bo_cong.r === 80; });
+  m1 = await md();
+  ok(m1.chan.join() === 'Chân kệ hông,Chân kệ trước' && m1.bc.chan === 'lui', 'R80: không uốn được chân, bảng đổi sang hai tấm chân thẳng', m1.chan);
+  await S(page, '[data-k="bo_cong.r"]').fill('150');
+  await S(page, '[data-k="bo_cong.chan"]').selectOption('lui');
+  await page.waitForFunction(() => { const M = window.MNCF.app.getModel(); return M.info.bo_cong && M.info.bo_cong.r === 150 && M.info.bo_cong.chan === 'lui'; });
+  ok((await md()).chan.length === 2, 'chọn chân thẳng: hai tấm chân thẳng');
+  // xem 3D không lỗi
+  await S(page, '[data-act="xem-3d"]').click();
+  ok((await S(page, '.view svg').count()) >= 1, 'hình 3D của tủ có kệ bo cong dựng được');
+  await S(page, '[data-act="xem-3d"]').click();
+  // tắt → phào về 50; bật lại → số mặc định
+  await S(page, '[data-k="bo_cong.bat"]').uncheck();
+  await page.waitForFunction(() => !window.MNCF.app.getSpec().bo_cong && !window.MNCF.app.getModel().info.bo_cong);
+  s1 = await sp(); m1 = await md();
+  ok(s1.phao.phai === 50 && s1.phao.trai === 50 && m1.nam === 0 && m1.phao.includes('Phào phải') && (await S(page, '[data-k="bo_cong.rong"]').count()) === 0 && !(await S(page, '[data-k="phao.phai"]').first().isDisabled()), 'bỏ chọn: hết kệ, phào phải về 50 và gõ lại được, ô số ẩn', [s1.phao, m1.phao]);
+  await S(page, '[data-k="bo_cong.bat"]').check();
+  await page.waitForFunction(() => !!window.MNCF.app.getSpec().bo_cong && !!window.MNCF.app.getModel().info.bo_cong);
+  s1 = await sp();
+  ok(s1.bo_cong.ben === 'trai' && s1.bo_cong.rong === 350 && s1.bo_cong.r === 150 && s1.phao.trai === 350 && (await S(page, '[data-k="bo_cong.rong"]').isVisible()), 'bật lại: kệ trái 350, R150', [s1.bo_cong, s1.phao]);
+  // sang gầm cầu thang / tủ giày: hết kệ, hộp bật khoá, không để lại phào 350; sang tủ áo: hết kệ; sang táp: khối ẩn
+  await chonMau(page, 'GCT-2000-P');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.doc && s.rong === 2000; });
+  s1 = await sp();
+  ok(!s1.bo_cong && s1.phao.trai < 200 && s1.phao.phai < 200 && !(await S(page, '[data-k="bo_cong.bat"]').isChecked()) && await S(page, '[data-k="bo_cong.bat"]').isDisabled(), 'gầm cầu thang: không kệ bo cong, hộp bật khoá, không còn phào rộng bằng kệ', s1.phao);
+  await chonMau(page, 'TBC-2350-P');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.bo_cong && s.rong === 2350; });
+  s1 = await sp(); m1 = await md();
+  ok(!s1.doc && m1.loi.length === 0 && m1.bc.ben === 'phai' && m1.chan.join() === 'Chân cong', 'gầm cầu thang → TBC-2350-P: hết dốc, kệ bên phải, hai thân', m1);
+  await chonMau(page, 'TG-800');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.dot_nghieng && s.rong === 800; });
+  s1 = await sp();
+  ok(!s1.bo_cong && s1.phao.phai < 200 && await S(page, '[data-k="bo_cong.bat"]').isDisabled(), 'tủ giày: không kệ bo cong, hộp bật khoá', s1.phao);
+  await chonMau(page, 'TBC-1450-T');
+  await page.waitForFunction(() => { const s = window.MNCF.app.getSpec(); return s.bo_cong && s.rong === 1450; });
+  ok(!(await sp()).dot_nghieng && (await md()).loi.length === 0, 'tủ giày → TBC-1450-T: hết đợt nghiêng, dựng không lỗi');
+  await chonMau(page, 'TA2-1000');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().rong === 1000);
+  s1 = await sp();
+  ok(!s1.bo_cong && s1.phao.trai === 50 && !(await S(page, '[data-k="bo_cong.bat"]').isChecked()), 'bấm mẫu tủ áo: hết kệ, phào trái về 50', s1.phao);
+  await chonMau(page, '@TAP');
+  await page.waitForFunction(() => window.MNCF.app.getSpec().loai_sp === 'tap');
+  ok(await kh.isHidden(), 'táp: không có khối Kệ bo cong');
+  ok(!errs.length, 'kệ bo cong: không lỗi JS', errs);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
-  try { await testPage(browser); await testHinhSua(browser); await testHau(browser); await testTouchAndThemes(browser); await testOldSaved(browser); await testTreoCu(browser); await testDVCu(browser); await testArtifact(browser); await testPhieu(browser); await testThuVien(browser); await testBep(browser); await testBanLe(browser); await testBoBep(browser); await testCad(browser); }
+  try { await testPage(browser); await testHinhSua(browser); await testHau(browser); await testTouchAndThemes(browser); await testOldSaved(browser); await testTreoCu(browser); await testDVCu(browser); await testArtifact(browser); await testPhieu(browser); await testThuVien(browser); await testBep(browser); await testBanLe(browser); await testBoBep(browser); await testCad(browser); await testGamCauThang(browser); await testTuGiay(browser); await testBoCong(browser); await testRanhDen(browser); }
   catch (e) { fail++; console.log('  ✗ ném lỗi:', e && e.stack || e); }
   await browser.close();
   console.log(`\n${pass} đạt, ${fail} hỏng`);

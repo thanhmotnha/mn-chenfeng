@@ -697,7 +697,7 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
     const numField = (path, label, extra) => `<label>${esc(label)}<input type="text" inputmode="decimal" id="${fid(path)}" data-k="${path}" value="${esc(fmt(getP(spec, path)))}" ${extra || ''}></label>`;
 
     // (1.36.4) Thư viện = các NHÓM chip (theo Core.THU_VIEN) + lưới thẻ hình của nhóm đang mở. Mã '' = tủ mặc định 3 khoang; @BO-I / @BO-L = bộ bếp (nhóm Bếp).
-    const TEN_NHOM_TV = { tu: 'Tủ áo', tap: 'Táp', giuong: 'Giường', vach: 'Vách', bep: 'Bếp' };
+    const TEN_NHOM_TV = { tu: 'Tủ áo', tap: 'Táp', giuong: 'Giường', vach: 'Vách', bep: 'Bếp', gct: 'Gầm cầu thang', giay: 'Tủ giày', bocong: 'Kệ bo cong' };
     const TV_NHOM = (Core.THU_VIEN || []).map(n => ({ loai: n.loai, ten: TEN_NHOM_TV[n.loai] || n.ten,
       tip: n.loai === 'tap' ? 'Dùng táp đầu giường — chọn kiểu A – E bằng thẻ hình trong khối Kiểu táp' : `Mở / gập thư viện ${n.ten.toLowerCase()} — bấm thẻ là dùng luôn (Chuẩn xưởng giữ nguyên, ↶ Lùi để lấy lại món đang làm)`,
       ds: (n.loai === 'tu' ? [{ ma: '', ten: 'Tủ mặc định 3 khoang', mo_ta: 'tủ áo 3000 × 2800: hai tầng treo · 2 ngăn kéo + treo dài · hai tầng treo' }] : []).concat(n.ds || [],
@@ -736,6 +736,10 @@ footer>.bohang{display:none}.panel[data-loai="bo-bep"]:not([data-tabon]) footer>
         <fieldset class="bo" hidden></fieldset>
         <fieldset class="sp" hidden></fieldset>
         <fieldset class="chi-tu khung-tu"><legend>Phào, chân, chia thân</legend><div class="g g3">${numField('phao.trai', 'Phào trái')}${numField('phao.phai', 'Phào phải')}${numField('phao.tren', 'Phào trên')}${numField('chan.cao', 'Chân (xà trước)')}${numField('than.cao_duoi', 'Cao thân dưới', 'title="Tủ cao hơn khổ ván thì chia thân dưới + thân kịch trần tại cao độ này. 0 = một thân."')}</div></fieldset>
+        <fieldset class="chi-tu khung-tu gct" data-ui="gct"></fieldset>
+        <fieldset class="chi-tu khung-tu giay" data-ui="giay"></fieldset>
+        <fieldset class="chi-tu khung-tu bocong" data-ui="bocong"></fieldset>
+        <fieldset class="chi-tu khung-tu den" data-ui="den"></fieldset>
         <fieldset class="chi-tu khung-tu"><legend>Khấu cột<span class="hdc"> (cột sát tường sau: ở góc hoặc giữa tủ)</span></legend><div class="g g3">${numField('khau.trai.rong', 'Cột TRÁI: lấn ngang', 'placeholder="0 = không" title="Cột lấn vào tủ bao nhiêu theo chiều ngang, đo từ mép ngoài phủ bì bên trái (kể cả phào)"')}${numField('khau.trai.sau', 'Cột TRÁI: lấn sâu', 'title="Cột lấn vào tủ bao nhiêu theo chiều sâu, đo từ lưng tủ"')}${numField('khau.ho', 'Khe hở quanh cột', 'title="Khe chừa giữa cột và tủ, cả mặt bên lẫn mặt trước cột. Mặc định 15; thường để 10–20 để lúc lắp còn chỗ xử lý (cột, tường không phẳng) rồi bắn nẹp / bơm keo che khe"')}${numField('khau.phai.rong', 'Cột PHẢI: lấn ngang', 'placeholder="0 = không" title="Đo từ mép ngoài phủ bì bên phải"')}${numField('khau.phai.sau', 'Cột PHẢI: lấn sâu')}${numField('khau.giua.0.cach', 'Cột GIỮA 1: cách mép trái', 'title="Khoảng cách từ mép ngoài phủ bì bên trái của tủ tới mặt trái của cột"')}${numField('khau.giua.0.rong', 'Cột GIỮA 1: rộng', 'placeholder="0 = không"')}${numField('khau.giua.0.sau', 'Cột GIỮA 1: sâu', 'title="Cột lấn vào tủ bao nhiêu theo chiều sâu, đo từ lưng tủ"')}${numField('khau.giua.1.cach', 'Cột GIỮA 2: cách mép trái')}${numField('khau.giua.1.rong', 'Cột GIỮA 2: rộng', 'placeholder="0 = không"')}${numField('khau.giua.1.sau', 'Cột GIỮA 2: sâu')}</div>
           <div class="frow" style="margin-top:6px"><button class="sec" data-act="vach-cot" title="KHÔNG bắt buộc. Mặc định cột nằm trong khoang và các khoang giữ nguyên. Bấm nút này nếu muốn dời / thêm vách cho trùng hai mép của cột giữa: khoang trước cột thành khoang nông riêng, mọi tấm cắt thẳng, không phải khoét chữ U — bề rộng các khoang sẽ đổi.">Đặt vách theo mép cột giữa (tuỳ chọn)</button></div>
           <p class="hint" style="margin:6px 0 0">Gõ kích thước cột (ngang × sâu), 0 = không khấu. Hồi phía cột nông lại, nóc / đáy / đợt khoét góc chữ L, thêm <b>vách khấu</b> dọc mặt bên cột và <b>hậu khấu</b> trước mặt cột — cả hai đều là <b>ván thùng</b> (không dùng hậu 6 li cho phần khấu) — xem hình "nhìn từ trên xuống" dưới hình đứng. Vách nào có mặt trùng mép cột thì chính vách đó làm vách khấu. <b>Cột giữa tủ</b>: cột nằm <b>trong khoang</b> — bảng <b>không dời, không thêm vách hay đợt nào</b>, các khoang giữ nguyên bề rộng đã chia; đáy / nóc / đợt của khoang đó khoét <b>chữ U</b> quanh cột, hộp che cột là 2 vách khấu + hậu khấu. Cột sát một vách thì chính vách đó làm vách khấu (vùng khấu nới ra tới vách). <b>Suốt treo</b> của khoang có cột vẫn nằm giữa chiều sâu khoang (thanh suốt đi trước hộp che cột — bảng chỉ nhắc đoạn bị cột che); <b>hộp ngăn kéo</b> ở khoang đó thì nông theo phần trước cột. Chỉ khi muốn tách khoang trước cột thành một khoang nông riêng (mọi tấm cắt thẳng) mới bấm <b>Đặt vách theo mép cột giữa</b>.</p></fieldset>
@@ -3922,7 +3926,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
         const n = nemCua(spec); setP(spec, t.dataset.k, t.value); spec = Core.normalize(spec);
         const pb = Core.phuBiGiuong(spec, n[0], n[1]); spec.rong = pb.rong; spec.sau_thung = pb.sau_thung; napO(); later();
       }
-      else if (t.dataset.k) { if (goPK !== t) { nho(); goPK = t; } if (t.dataset.k === 'rong' && rongBepCu == null && loaiDangLam() === 'bep') rongBepCu = spec.rong; setP(spec, t.dataset.k, t.type === 'checkbox' ? t.checked : t.value); if (/^(cao|sau_thung|chan\.cao)$/.test(t.dataset.k)) goChuanBep(t); if (t.dataset.k === 'giuong.kieu' || t.dataset.k === 'giuong.nk_ben') { spec = Core.normalize(spec); renderSP(); } if (t.dataset.k === 'hau.kieu') { setP(spec, 'hau.t', t.value === 'day' ? getP(spec, 'van.t') : Core.DEFAULT_SPEC.hau.t); spec = Core.normalize(spec); renderSettings(); } else if (t.dataset.k === 'canh.loai_ban_le' || t.dataset.k === 'thung.noc_day' || t.dataset.k === 'ngan_keo.khung_mat') { spec = Core.normalize(spec); renderSettings(); }
+      else if (t.dataset.k) { if (goPK !== t) { nho(); goPK = t; } if (t.dataset.k === 'rong' && rongBepCu == null && loaiDangLam() === 'bep') rongBepCu = spec.rong; setP(spec, t.dataset.k, t.type === 'checkbox' ? t.checked : t.value); if (t.dataset.k === 'doc.bat' || t.dataset.k === 'doc.ben_cao') batGCT(t); if (t.dataset.k === 'dot_nghieng.bat') batGiay(t); if (/^bo_cong\.(bat|ben|chan|rong)$/.test(t.dataset.k)) batBoCong(t); if (t.dataset.k === 'den.bat') batDen(t); if (/^(cao|sau_thung|chan\.cao)$/.test(t.dataset.k)) goChuanBep(t); if (t.dataset.k === 'giuong.kieu' || t.dataset.k === 'giuong.nk_ben') { spec = Core.normalize(spec); renderSP(); } if (t.dataset.k === 'hau.kieu') { setP(spec, 'hau.t', t.value === 'day' ? getP(spec, 'van.t') : Core.DEFAULT_SPEC.hau.t); spec = Core.normalize(spec); renderSettings(); } else if (t.dataset.k === 'canh.loai_ban_le' || t.dataset.k === 'thung.noc_day' || t.dataset.k === 'ngan_keo.khung_mat') { spec = Core.normalize(spec); renderSettings(); }
         else if (t.dataset.k === 'ngan_keo.ray' && t.closest('.settings')) { const co = !!(spec.ngan_keo.khung_mat && parseFloat(t.value) > 0), hien = !!$('.settings [data-k="ngan_keo.khe_tren"]'); if (co === hien && !t.__mncfRay) { t.__mncfRay = 1; t.addEventListener('change', () => { spec = Core.normalize(spec); renderSettings(); }, { once: true }); } } later(); }
       else if (t.dataset.b) { if (t.dataset.b !== 'dot' && goPK !== t) { nho(); goPK = t; } readBay(t.closest('.bay')); later(); }
       else if (t.dataset.ui === 'doors') { showDoors = t.checked; paintView(); }
@@ -4411,9 +4415,11 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
         })();
       }
       else if (act === 'tham-do') {      // (bản 1.29.1) chỉ đọc mã các lớp lệnh của Chenfeng → tải tệp chữ về máy để gửi cho Claude
-        let r = null; try { r = Drv.thamDoLoi(); } catch (e) { r = null; }
-        if (!r || !r.so_lop) { setStatus('Chưa gom được mã lệnh của Chenfeng trong trang này.'); return; }
-        download(`chenfeng-loi-${new Date().toISOString().slice(0, 10)}.txt`, r.noi_dung, 'text/plain').then(kq => setStatus(kq === 'saved' ? `Đã tải tệp mã lõi Chenfeng (${r.so_lop} lớp${r.so_lenh ? `, ${r.so_lenh} lệnh` : ''}, ${Math.round(r.noi_dung.length / 1024)} KB) — gửi tệp đó cho Claude.` : 'Chưa tải được tệp.'));
+        (async () => {      // (1.47.0) Chenfeng đóng gói kiểu Vite: gom thêm các mô-đun ES của trang (D.thamDoLoiMoi) — có sổ lệnh trở lại
+          let r = null; try { r = typeof Drv.thamDoLoiMoi === 'function' ? await Drv.thamDoLoiMoi() : Drv.thamDoLoi(); } catch (e) { r = null; }
+          if (!r || !r.so_lop) { setStatus('Chưa gom được mã lệnh của Chenfeng trong trang này.'); return; }
+          download(`chenfeng-loi-${new Date().toISOString().slice(0, 10)}.txt`, r.noi_dung, 'text/plain').then(kq => setStatus(kq === 'saved' ? `Đã tải tệp mã lõi Chenfeng (${r.so_lop} lớp${r.so_lenh ? `, ${r.so_lenh} lệnh` : ''}, ${Math.round(r.noi_dung.length / 1024)} KB) — gửi tệp đó cho Claude.` : 'Chưa tải được tệp.'));
+        })();
       }
       else if (act === 'phoi') { moPhoi(); return; }
       else if (act === 'wide') { wide = !wide; panel.classList.toggle('wide', wide); if (xem) xem.classList.toggle('rong', wide); b.textContent = wide ? 'Thu hẹp' : 'Mở rộng'; try { root.localStorage.setItem(LS_WIDE, wide ? '1' : '0'); } catch (err) { /* bỏ qua */ } paintView(); paintPhong(); }
@@ -4480,7 +4486,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
             if (baoChuanBep && !daBaoChuanCu) { baoCu = baoChuanBep; daBaoChuanCu = true; }      // dòng trạng thái: một lần; dòng vàng dưới hình còn tới khi đặt lại mặt đá / tay nắm
           } else moi = Core.apMau(spec, ma);
         }
-        else { const keep = Core.veTuAo(spec); moi = Core.normalize(Object.assign(keep, { rong: Core.DEFAULT_SPEC.rong, cao: Core.DEFAULT_SPEC.cao, sau_thung: Core.DEFAULT_SPEC.sau_thung, khoang: clone(Core.DEFAULT_SPEC.khoang), than: clone(Core.DEFAULT_SPEC.than), chan: clone(Core.DEFAULT_SPEC.chan), phao: Object.assign({}, keep.phao, { trai: 50, phai: 50, tren: 50 }) })); }
+        else { const keep = Core.veTuAo(spec); delete keep.doc; delete keep.dot_nghieng; delete keep.bo_cong; moi = Core.normalize(Object.assign(keep, { rong: Core.DEFAULT_SPEC.rong, cao: Core.DEFAULT_SPEC.cao, sau_thung: Core.DEFAULT_SPEC.sau_thung, khoang: clone(Core.DEFAULT_SPEC.khoang), than: clone(Core.DEFAULT_SPEC.than), chan: clone(Core.DEFAULT_SPEC.chan), phao: Object.assign({}, keep.phao, { trai: 50, phai: 50, tren: 50 }) })); }
         if (moi) {
           // khấu cột là của chỗ đặt: không giữ chỗ đặt nào và không đang sửa tủ đã vẽ (tủ đó vẫn đứng cạnh cột) thì tủ có sẵn không mang khấu
           const boCho = doiLoaiBoCho(moi);
@@ -4626,7 +4632,7 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       if (/^@BO-[IL]$/.test(ma)) return HINH_BO[ma.slice(4)];
       if (!(ma in HINH_TV)) {
         let h = '';
-        try { const sp = ma ? Core.apMau(Core.DEFAULT_SPEC, ma) : Core.normalize(Core.DEFAULT_SPEC); h = sp ? Core.hinh3D(Core.build(sp), { az: 30, el: 20, canh: true, rong_px: 72 }).replace(/touch-action:none;cursor:grab;/, '').replace(/ role="img" aria-label="[^"]*"/, '') : ''; } catch (err) { h = ''; }
+        try { const sp = ma ? Core.apMau(Core.DEFAULT_SPEC, ma) : Core.normalize(Core.DEFAULT_SPEC); h = sp ? Core.hinh3D(Core.build(sp), { az: 30, el: 20, canh: !/^TG-/.test(ma), rong_px: 72 }).replace(/touch-action:none;cursor:grab;/, '').replace(/ role="img" aria-label="[^"]*"/, '') : ''; } catch (err) { h = ''; }
         HINH_TV[ma] = h;
       }
       return HINH_TV[ma];
@@ -4642,6 +4648,9 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       if (l === 'tap') return '@TAP';
       if (l === 'bep') return spec.bep ? '@BEP-' + spec.bep.tang : null;
       if (l === 'tu') {
+        if (spec.doc) return Core.maMauGCT ? Core.maMauGCT(spec) : null;      // (1.49.0) tủ gầm cầu thang: chỉ sáng thẻ của nhóm Gầm cầu thang
+        if (spec.dot_nghieng) return Core.maMauGiay ? Core.maMauGiay(spec) : null;      // (1.49.1) tủ giày đợt nghiêng: chỉ sáng thẻ của nhóm Tủ giày
+        if (spec.bo_cong) return Core.maMauBC ? Core.maMauBC(spec) : null;      // (1.49.2) tủ có kệ bo cong: chỉ sáng thẻ của nhóm Kệ bo cong
         const sg = sigTu(spec.rong, spec.cao, spec.than && spec.than.cao_duoi, spec.khoang), D = Core.DEFAULT_SPEC;
         if (sg === sigTu(D.rong, D.cao, D.than.cao_duoi, D.khoang)) return '';
         const m = Core.MAU_TU.find(x => sg === sigTu(x.rong, x.cao, x.cao_duoi, x.khoang()));
@@ -4678,8 +4687,83 @@ ${laKho ? theKho(k) : ''}<div class="kinfo"></div>
       }
       return HINH_TAP[k];
     };
+    /** (1.49.0) Bật / tắt gầm cầu thang, đổi bên cao: chuẩn hoá lại (một thân, không phào trên), vẽ lại khối và các ô bị đổi theo. */
+    function batGCT(t) {
+      const k = t.dataset.k;
+      if (k === 'doc.bat') { if (t.checked) spec.doc = { bat: 1, thap: Math.min(400, Math.max(0, Math.round((parseFloat(spec.cao) || 0) / 3))), ben_cao: 'phai' }; else delete spec.doc; }      // (xoá khoá, không gán undefined: merge của lõi không nhận undefined)
+      spec = Core.normalize(spec); renderGCT(); renderGiay(); renderBoCong();      // (1.49.1) bật gầm cầu thang là hết đợt nghiêng; (1.49.2) và hết kệ bo cong
+      for (const p of ['than.cao_duoi', 'phao.tren']) { const i = $(`[data-k="${p}"]`); if (i && !i.closest('.settings')) i.value = fmt(getP(spec, p)); }
+      const c = $(`[data-k="${k}"]`); if (c) c.focus();
+    }
+    /** (1.49.0) Khối "Gầm cầu thang": hộp bật + cao đầu thấp + đầu cao bên nào. Vẽ lại mỗi lần đổi món (renderSP) và khi bật / tắt. */
+    function renderGCT() {
+      const fs = $('[data-ui="gct"]'); if (!fs) return;
+      const d = spec.doc, tu = loaiDangLam() === 'tu';
+      fs.hidden = !tu;
+      if (!tu) { fs.innerHTML = ''; return; }
+      fs.innerHTML = `<legend>Gầm cầu thang</legend><label class="row"><input type="checkbox" id="${fid('doc.bat')}" data-k="doc.bat"${d ? ' checked' : ''}> Tủ gầm cầu thang: nóc dốc theo thang</label>`
+        + (d ? `<div class="g g3">${numField('doc.thap', 'Cao đầu thấp', 'title="Cao phủ bì ở mép ngoài đầu thấp của tủ (mm), kể cả chân. Đầu cao lấy ô Cao phủ bì. 0 = nhọn tới sàn (phải đặt phào bên thấp làm tấm bù)"')}<label>Đầu cao ở bên<select id="${fid('doc.ben_cao')}" data-k="doc.ben_cao"><option value="phai"${d.ben_cao === 'phai' ? ' selected' : ''}>Phải</option><option value="trai"${d.ben_cao === 'trai' ? ' selected' : ''}>Trái</option></select></label></div>
+          <p class="hint" style="margin:6px 0 0">Đường dốc chạy từ <b>Cao đầu thấp</b> ở mép ngoài bên thấp lên <b>Cao phủ bì</b> ở mép ngoài bên cao. Hồi, vách cắt ngắn theo dốc; cánh, hậu, phào cắt xiên (CNC cắt theo đường bao); đợt, suốt treo cấn dốc thì bảng bỏ và báo. <b>Nóc dốc</b> là tấm thẳng đặt lên đầu hồi / vách, <b>bắt vít</b>, không khoan cam. Phào bên thấp là <b>tấm bù</b> cho phần nhọn. Tủ này vẽ bằng cách nhập tấm.</p>` : '');
+    }
+    /** (1.49.1) Bật / tắt đợt nghiêng của tủ giày: chuẩn hoá lại (góc 15°, nẹp chặn 30 khi mới bật), vẽ lại khối. */
+    function batGiay(t) {
+      if (t.checked) spec.dot_nghieng = { bat: 1, goc: 15, nep: 30 }; else delete spec.dot_nghieng;      // (xoá khoá, không gán undefined)
+      spec = Core.normalize(spec); renderGiay(); renderBoCong();
+      const c = $('[data-k="dot_nghieng.bat"]'); if (c) c.focus();
+    }
+    /** (1.49.2) Bật / tắt kệ bo cong, đổi bên, đổi rộng, đổi kiểu chân: kệ chiếm chỗ phào đứng bên đó → bên không còn kệ thì phào về mặc định; chuẩn hoá, vẽ lại khối. */
+    function batBoCong(t) {
+      const k = t.dataset.k, D0 = Core.DEFAULT_SPEC.phao, cu = spec.bo_cong || {};
+      if (k === 'bo_cong.rong') { const b = cu.ben === 'phai' ? 'phai' : 'trai', i = $(`[data-k="phao.${b}"]`), v = Math.min(600, Math.max(200, parseFloat(String(t.value).replace(',', '.')) || 350)); spec.phao[b] = v; if (i && !i.closest('.settings')) i.value = fmt(v); return; }      // đang gõ: không vẽ lại khối (mất con trỏ), chỉ cho ô phào chạy theo
+      if (k === 'bo_cong.bat') { if (t.checked) spec.bo_cong = { bat: 1, ben: 'trai', rong: 350, r: 150, chan: 'cong' }; else delete spec.bo_cong; }      // (xoá khoá, không gán undefined)
+      const b = spec.bo_cong;
+      for (const ben of ['trai', 'phai']) if (!(b && (b.ben === 'phai' ? 'phai' : 'trai') === ben) && parseFloat(spec.phao[ben]) >= 200) spec.phao[ben] = D0[ben];      // phào đứng không ai làm rộng từ 200: đó là chỗ kệ vừa rời đi
+      spec = Core.normalize(spec); renderBoCong(); renderGCT(); renderGiay();
+      const c = $(`[data-k="${k}"]`); if (c) c.focus();
+    }
+    /** (1.49.2) Khối "Kệ bo cong": hộp bật + bên + rộng kệ + bán kính bo + kiểu chân. Ô phào của bên có kệ khoá lại (kệ nằm đúng chỗ đó). */
+    function renderBoCong() {
+      const fs = $('[data-ui="bocong"]'); if (!fs) return;
+      const d = spec.bo_cong, tu = loaiDangLam() === 'tu', khoa = !!(spec.doc || spec.dot_nghieng);
+      fs.hidden = !tu;
+      for (const ben of ['trai', 'phai']) { const i = $(`[data-k="phao.${ben}"]`); if (i && !i.closest('.settings')) { const ke = !!(tu && d && (d.ben === 'phai' ? 'phai' : 'trai') === ben); i.disabled = ke; i.title = ke ? 'Bên này là kệ bo cong: đổi ở ô Rộng kệ' : ''; i.value = fmt(getP(spec, 'phao.' + ben)); } }
+      if (!tu) { fs.innerHTML = ''; return; }
+      const chon = (k, nhan, ds) => `<label>${nhan}<select id="${fid(k)}" data-k="${k}">${ds.map(([v, ten]) => `<option value="${v}"${getP(spec, k) === v ? ' selected' : ''}>${ten}</option>`).join('')}</select></label>`;
+      fs.innerHTML = `<legend>Kệ bo cong</legend><label class="row"><input type="checkbox" id="${fid('bo_cong.bat')}" data-k="bo_cong.bat"${d ? ' checked' : ''}${khoa ? ' disabled' : ''}> Kệ hở bo cong ở đầu tủ</label>`
+        + (khoa ? '<p class="hint" style="margin:6px 0 0">Tủ gầm cầu thang và tủ giày đợt nghiêng chưa làm được kệ bo cong.</p>' : '')
+        + (d ? `<div class="g g3">${chon('bo_cong.ben', 'Kệ ở bên', [['trai', 'Trái'], ['phai', 'Phải']])}${numField('bo_cong.rong', 'Rộng kệ', 'title="Bề rộng kệ hở (mm), từ 200 tới 600. Kệ nằm trong ô Rộng của tủ, thay cho phào đứng bên đó"')}${numField('bo_cong.r', 'Bán kính bo', 'title="Bán kính bo góc trước phía ngoài của đáy, nóc, đợt kệ (mm). Phải nhỏ hơn rộng kệ ít nhất 20"')}${chon('bo_cong.chan', 'Chân kệ', [['cong', 'Cong theo kệ'], ['lui', 'Thẳng, lùi vào']])}</div>
+          <p class="hint" style="margin:6px 0 0">Kệ nằm trong <b>Rộng</b> của tủ, thay cho phào đứng bên đó. Đáy, nóc, đợt kệ <b>bo góc trước</b> (CNC cắt theo đường bao, cạnh cong dán tay), khoan cam vào hồi và hậu kệ. Đợt kệ bảng tự chia đều, né bản lề và đợt ở mặt trong hồi. <b>Chân cong</b> là phôi thẳng đem uốn: bảng ghi sẵn kích thước tách đơn. Bán kính nhỏ quá không uốn được thì bảng đổi sang chân thẳng. Tủ này vẽ bằng cách nhập tấm.</p>` : '');
+    }
+    function batDen(t) {
+      if (t.dataset.k === 'den.bat') { if (t.checked) spec.den = { bat: 1, cho: 'ca', cach: Core.DEN_CACH, rong: Core.DEN_RONG, sau: Core.DEN_SAU, dau: 'suot' }; else delete spec.den; }      // (xoá khoá, không gán undefined)
+      spec = Core.normalize(spec); renderDen();
+      const c = $(`[data-k="${t.dataset.k}"]`); if (c) c.focus();
+    }
+    /** (1.49.3) Khối "Rãnh đèn": hộp bật + chỗ soi + cách mép trước + rộng, sâu rãnh + rãnh chạy suốt hay dừng trước đầu tấm. Chỉ cho tủ thường. */
+    function renderDen() {
+      const fs = $('[data-ui="den"]'); if (!fs) return;
+      const d = spec.den, tu = loaiDangLam() === 'tu';
+      fs.hidden = !tu;
+      if (!tu) { fs.innerHTML = ''; return; }
+      const chon = (k, nhan, ds) => `<label>${nhan}<select id="${fid(k)}" data-k="${k}">${ds.map(([v, ten]) => `<option value="${v}"${getP(spec, k) === v ? ' selected' : ''}>${ten}</option>`).join('')}</select></label>`;
+      fs.innerHTML = `<legend>Rãnh đèn</legend><label class="row"><input type="checkbox" id="${fid('den.bat')}" data-k="den.bat"${d ? ' checked' : ''}> Soi rãnh đèn LED dưới nóc và đợt</label>`
+        + (d ? `<div class="g g3">${chon('den.cho', 'Soi ở', [['ca', 'Nóc và đợt'], ['noc', 'Chỉ nóc'], ['dot', 'Chỉ đợt']])}${numField('den.cach', 'Cách mép trước', 'title="Từ mép trước tấm tới mép trước rãnh (mm). Tới 29 thì rãnh chạy suốt tấm được; xa hơn là trùng chỗ lỗ cam, bảng cho rãnh dừng trước đầu tấm"')}${chon('den.dau', 'Hai đầu rãnh', [['suot', 'Chạy suốt tấm'], ['dung', 'Dừng trước đầu tấm 30']])}${numField('den.rong', 'Rộng rãnh', 'title="Bề rộng lòng rãnh (mm), từ 6 tới 30 — theo máng nhôm của thanh đèn"')}${numField('den.sau', 'Sâu rãnh', 'title="Rãnh ăn vào ván bao nhiêu (mm). Bảng giữ lại ít nhất 6 mm thịt ván dưới đáy rãnh"')}</div>
+          <p class="hint" style="margin:6px 0 0">Rãnh nằm ở <b>mặt dưới</b> nóc và đợt cố định, máy CNC soi theo bản vẽ. Rãnh <b>chạm lỗ cam</b> là Chenfeng bỏ cam đó mà không báo, nên chỗ trùng bảng tự cho rãnh <b>dừng trước đầu tấm 30</b>. Tấm có tấm khác tì ngay dưới chỗ rãnh, ô bên dưới thấp hơn 200, tấm nghiêng và tấm bo cong thì không soi. Tủ này vẽ bằng cách nhập tấm.</p>` : '');
+    }
+    /** (1.49.1) Khối "Tủ giày": hộp bật + góc nghiêng + cao nẹp chặn. Vẽ lại mỗi lần đổi món (renderSP) và khi bật / tắt. */
+    function renderGiay() {
+      const fs = $('[data-ui="giay"]'); if (!fs) return;
+      const d = spec.dot_nghieng, tu = loaiDangLam() === 'tu';
+      fs.hidden = !tu;
+      if (!tu) { fs.innerHTML = ''; return; }
+      fs.innerHTML = `<legend>Tủ giày</legend><label class="row"><input type="checkbox" id="${fid('dot_nghieng.bat')}" data-k="dot_nghieng.bat"${d ? ' checked' : ''}${spec.doc ? ' disabled' : ''}> Tủ giày: đợt nằm nghiêng, mép trước thấp</label>`
+        + (spec.doc ? '<p class="hint" style="margin:6px 0 0">Tủ gầm cầu thang chưa làm được đợt nghiêng.</p>' : '')
+        + (d ? `<div class="g g3">${numField('dot_nghieng.goc', 'Góc nghiêng (độ)', 'title="Đợt nghiêng bao nhiêu độ so với mặt nằm ngang, từ 0 tới 30. Gõ 0 là đợt phẳng như tủ thường"')}${numField('dot_nghieng.nep', 'Nẹp chặn cao', 'title="Nẹp ở cạnh trước đợt nhô cao hơn mặt đợt bao nhiêu (mm) để giày không trượt. Gõ 0 là không làm nẹp"')}</div>
+          <p class="hint" style="margin:6px 0 0">Cao độ đợt ở bảng khoang là <b>mép trước, mặt dưới</b> của đợt; đầu sau cao hơn. Đợt <b>bắt vít qua hồi / vách</b>, không khoan cam; <b>nẹp chặn</b> áp vào cạnh trước đợt, bắt vít. Khoang có ngăn kéo hoặc suốt treo thì đợt vẫn phẳng. Tủ này vẽ bằng cách nhập tấm.</p>` : '');
+    }
     function renderSP() {
       const l = loaiDangLam(), fs = $('.sp'), dg = $('.dims .g');
+      renderGCT(); renderGiay(); renderBoCong(); renderDen();
       panel.dataset.loai = loaiHien();
       if (dg) dg.innerHTML = l === 'bep' ? numField('rong', 'Rộng', 'title="Rộng module (mm) — theo cỡ hãng phụ kiện 300 … 900"') + numField('cao', spec.bep && spec.bep.tang === 'duoi' ? 'Cao (chưa gồm đá)' : 'Cao', 'title="Cao thùng kể cả chân (mm). Tủ dưới: đổi số này là đổi mặt đá"') + numField('sau_thung', 'Sâu thùng', 'title="Sâu thùng, chưa kể cánh (mm)"')
         : l === 'giuong' ? numField('rong', 'Rộng phủ bì', 'title="Rộng phủ bì của giường (mm) — gõ cỡ nệm ở ô Giường thì bảng tự tính"') + numField('sau_thung', 'Dài phủ bì', 'title="Dài phủ bì: từ mặt ngoài đuôi giường tới mặt sau đầu giường (mm)"') + numField('cao', 'Cao đầu giường', 'title="Đầu giường cao bao nhiêu tính từ sàn (mm)"')

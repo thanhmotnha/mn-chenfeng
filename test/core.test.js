@@ -36,6 +36,10 @@ const near = (a, b, tol = 0.011) => Math.abs(a - b) <= tol;
 const ok = (c, name, extra) => { if (c) { pass++; } else { fail++; console.log('  ✗', name, extra === undefined ? '' : JSON.stringify(extra)); } };
 const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, { got: a, want: b });
 const T = (name, fn) => { const f0 = fail; try { fn(); } catch (e) { fail++; console.log('  ✗', name, '— ném lỗi:', e.message); } console.log((fail === f0 ? '✓ ' : '✗ ') + name); };
+// (1.47.0) Các nhóm so TỪNG BYTE với lõi bản cũ (số băm lấy từ bản đó): bản 1.47 đổi kiểu khoan thùng mặc định Cam3Tp → Cam12, tên kiểu khoan nằm trong số băm.
+// Chạy các nhóm đó với mặc định cũ (khoanCu) thì số băm vẫn canh được mọi thứ còn lại (hình, tấm, mẫu, dòng báo) không đổi; việc đổi tên có bài kiểm riêng ở cuối tệp.
+// Mỗi nhóm đó nạp một bản lõi RIÊNG (require lại) — đặt mặc định cũ trên bản riêng ấy, không đụng lõi dùng chung của các nhóm khác.
+const khoanCu = c => { c.DEFAULT_SPEC.khoan.thung = 'Cam3Tp'; return c; };
 const P = (M, loai) => M.parts.filter(p => p.loai === loai);
 const box = p => [p.x0, p.x1, p.y0, p.y1, p.z0, p.z1];
 // (1.36.2) hậu mỏng ăn vào rãnh của tấm bên cạnh là đúng cấu tạo — bỏ cặp đó như phép dò va chạm của build (táp nay hậu soi rãnh; khối táp 1.36.2 kiểm riêng sâu ăn rãnh)
@@ -105,7 +109,7 @@ T('SỬA LỖI: ngăn kéo âm sau cánh mở phải tránh bản lề (tủ 200
   }
   const D = P(M, 'DEM');
   eq(D.map(box), [[bx + dem - t, bx + dem, 30, 574, 67.5, 520], [bx + bw - dem, bx + bw - dem + t, 30, 574, 67.5, 520]], '2 vách đệm: đứng giữa đáy và đợt +520, mặt trong cách hồi/vách 50, chạy tới sát hậu; mép trước ngay sau lưng nẹp (bản 1.28)');
-  ok(D.every(p => p.khoan === 'Cam3Tp' && p.type === 1), 'vách đệm là tấm đứng, khoan kiểu thùng');
+  ok(D.every(p => p.khoan === 'Cam12' && p.type === 1), 'vách đệm là tấm đứng, khoan kiểu thùng');
   ok(near(D[0].x0 - bx, dem - t) && dem - t >= 25, 'khe cho bản lề giữa vách và vách đệm ≥ 25', dem - t);
   eq(overlapAny(M), [], 'vách đệm không đè tấm nào');
   // hộp + mặt ngăn kéo nằm gọn giữa 2 vách đệm, dưới đợt, trên đáy, không đụng hậu
@@ -359,7 +363,7 @@ T('Vẫn chọn được hậu dày lọt lòng (kiểu cũ) và hậu soi rãnh
   eq(M.errors, [], 'không lỗi');
   eq(M.spec.hau.t, 17.5, 'hậu dày: mặc định dày bằng ván thùng');
   const h = P(M, 'HAU')[0];
-  eq([box(h), h.khoan, h.bd], [[67.5, 991.5, 562.5, 580, 67.5, 2182.5], 'Cam3Tp', true], 'hậu dày lọt lòng khoang, nằm trong thùng, khoan cam');
+  eq([box(h), h.khoan, h.bd], [[67.5, 991.5, 562.5, 580, 67.5, 2182.5], 'Cam12', true], 'hậu dày lọt lòng khoang, nằm trong thùng, khoan cam');
   ok(P(M, 'HOI').every(p => p.y1 === 580) && P(M, 'DOT').every(p => p.y1 === 562.5), 'thùng sâu đủ 580, đợt dừng trước hậu');
   eq(C.toChenfeng(M).json.ModelSpace.find(x => x.Name === 'Hậu').UpSealed, '1', 'hậu dày vẫn dán cạnh như ván thùng');
   eq(C.normalize({ hau: { kieu: 'mong' } }).hau.t, 6, 'hậu soi rãnh: không gõ dày thì theo mặc định (bộ thử này ghim 6 — xem khối "Hậu 6,5")');
@@ -415,7 +419,7 @@ T('Xuất cho Chenfeng (晨丰导入)', () => {
   ok(ms.length === 50 && cf.so_tam === 46 && cf.so_mau === 4, '46 tấm + 4 mẫu', [ms.length, cf.so_tam, cf.so_mau]);
   eq(cf.base, [0, -17.5, 0], 'điểm gốc = góc nhỏ nhất');
   const dem = ms.find(x => x.Name === 'Vách đệm ngăn kéo');
-  eq([dem.Type, dem.BrType, dem.PositionType, dem.Thickness, dem.Pos, dem.ContourCurve.map(c => c.pt), dem.CabinetName, dem.EachEdgeDrills], ['Board', 1, 1, 17.5, [1041.5, 30, 67.5], [[0, 0], [544, 0], [544, 452.5], [0, 452.5]], 'TA2-D', ['Cam3Tp', 'Cam3Tp', 'Cam3Tp', 'Cam3Tp']], 'vách đệm: tấm đứng 544 × 452,5 (bản 1.28: lùi sau nẹp)');
+  eq([dem.Type, dem.BrType, dem.PositionType, dem.Thickness, dem.Pos, dem.ContourCurve.map(c => c.pt), dem.CabinetName, dem.EachEdgeDrills], ['Board', 1, 1, 17.5, [1041.5, 30, 67.5], [[0, 0], [544, 0], [544, 452.5], [0, 452.5]], 'TA2-D', ['Cam12', 'Cam12', 'Cam12', 'Cam12']], 'vách đệm: tấm đứng 544 × 452,5 (bản 1.28: lùi sau nẹp)');
   const nk = ms.filter(x => x.Type === 'Template' && x.TempalteId === 20216239);
   eq(nk[0], { Type: 'Template', TempalteId: 20216239, Name: '三节轨薄底抽', BoxSize: [823.5, 500, 216], Pos: [1059, 30, 67.5], RoomName: '', CabinetName: 'TA2-D',
     ParamMap: [['BH', '17.5'], ['GD', '13'], ['LC', '0'], ['SLK', '30'], ['XLK', '30'], ['SYS', '-11'], ['XYS', '-2'], ['ZYS', '-2'], ['YYS', '-2']].map(([name, value]) => ({ name, value })) }, 'mẫu ngăn kéo');
@@ -534,7 +538,7 @@ T('Hộc ngăn kéo âm: xà sau khe phía trên mỗi mặt, nẹp che khe hai 
   const s = M.spec, t = s.van.t, nk = s.ngan_keo, bx = 50 + t + 924 + t, bw = 923.5;
   const X = P(M, 'XA'), N = P(M, 'NEP'), D = P(M, 'DEM'), F = M.mat_ngan_keo;
   eq(X.map(box), [[bx + 50, bx + bw - 50, 32, 49.5, 253.5, 313.5], [bx + 50, bx + bw - 50, 32, 49.5, 473, 520]], 'xà giữa cao 60 nằm giữa 2 hộp; xà trên sát mặt dưới đợt +520; cả hai lọt giữa 2 vách đệm, sau lưng mặt 2 mm');
-  ok(X.every(p => p.type === 2 && p.t === t && p.khoan === 'Cam3Tp'), 'xà là ván đứng dày bằng ván thùng, khoan kiểu thùng');
+  ok(X.every(p => p.type === 2 && p.t === t && p.khoan === 'Cam12'), 'xà là ván đứng dày bằng ván thùng, khoan kiểu thùng');
   // bản 1.28 (anh Thanh 06/10/2026: "đang lộ hồi tấm rất xấu phải có xà che", chọn kiểu B): nẹp che LUÔN cạnh trước vách đệm — mặt trước chỉ còn cạnh hồi · nẹp · khe · mặt ngăn kéo
   eq(N.map(box), [[bx, bx + 50, 12.5, 30, 67.5, 520], [bx + bw - 50, bx + bw, 12.5, 30, 67.5, 520]], 'nẹp che: từ hồi/vách tới mép trong vách đệm (che cả cạnh trước vách đệm), ngang mặt ngăn kéo, cao bằng ô');
   ok(N.every(p => p.khoan === C.KHONG_KHOAN && near(p.x1 - p.x0, nk.dem)), 'nẹp rộng = khoảng đệm (50), bắn đinh — không khoan');
@@ -1566,7 +1570,7 @@ T('Bản vá 1.31.1 — bản lề, vừa khổ ván, khung mặt, phủ hồi',
   const thanh = (canh, ban_le, ray) => { const M = C.build({ rong: canh === 2 ? 1000 : 600, cao: 2400, than: { cao_duoi: 0 }, ngan_keo: ray ? { ray } : {}, khoang: [{ rong: 'auto', canh, ban_le, dot: [600], o: [{ tu: 0, kieu: 'nk_am', so: 2 }] }] }), r = P(M, 'XA').filter(p => !p.tren);
     return r.map(p => [p.khoan, C.cutList(M).rows.find(x => x.ten === p.ten && x.dai === C.cutSize(p).dai).ghi_chu.replace(/ \(.*/, '')]); };
   eq([thanh(2), thanh(0), thanh(1, 'trai'), thanh(0, undefined, 60), thanh(1, 'trai', 60)],
-    [[[C.KHONG_KHOAN, 'thanh ngang khung mặt giữa 2 nẹp, keo + đinh']], [[C.KHONG_KHOAN, 'thanh ngang khung mặt — bắt vít / chốt gỗ vào hồi, vách']], [[C.KHONG_KHOAN, 'thanh ngang khung mặt — bắt vít / chốt gỗ vào hồi, vách']], [['Cam3Tp', '']], [['Cam3Tp', '']]],
+    [[[C.KHONG_KHOAN, 'thanh ngang khung mặt giữa 2 nẹp, keo + đinh']], [[C.KHONG_KHOAN, 'thanh ngang khung mặt — bắt vít / chốt gỗ vào hồi, vách']], [[C.KHONG_KHOAN, 'thanh ngang khung mặt — bắt vít / chốt gỗ vào hồi, vách']], [['Cam12', '']], [['Cam12', '']]],
     'thanh giữa: 2 cánh (hai đầu tì nẹp) keo + đinh; khoang không cánh / 1 cánh mà thanh 50 (mối nối < 60) bắt vít / chốt gỗ — không ghi oan "giữa 2 nẹp"; thanh ≥ 60 thì khoan cam');
   { const nk = { rong: 1000, khoang: [{ rong: 'auto', canh: 2, dot: [600], o: [{ tu: 0, kieu: 'nk_am', so: 2 }] }] };
     eq([C.specDaVe(nk, '1.30.1').ngan_keo.khung_mat, C.specDaVe(Object.assign({ ngan_keo: { khung_mat: 1 } }, nk), '1.30.1').ngan_keo.khung_mat, C.specDaVe(nk, '1.31.0').ngan_keo, C.specDaVe({ rong: 1000 }, '1.30.1').ngan_keo], [0, 1, undefined, undefined], 'tủ có ngăn kéo âm vẽ ở bản < 1.31 dựng lại hộc kéo khe + xà ẩn như lúc vẽ (dò lại không báo oan "thiếu tấm"); tủ KHÔNG có ngăn kéo âm thì không ghi gì (thông số đó là của mọi tủ vẽ sau khi sửa nó)'); }
@@ -1638,7 +1642,7 @@ T('Giường, táp, vách đầu giường (bản 1.32)', () => {
     ok(M.parts.every(p => { const c = C0.cutSize(p); return c.dai <= s.van.kho_dai + 0.01 && c.rong <= s.van.kho_rong + 0.01; }), `mẫu ${m.ma}: mọi tấm vừa khổ ván`);
     ok(C0.phieu(M).xong && C0.phieu(M).dat, `mẫu ${m.ma}: phiếu kiểm đạt`, C0.phieu(M).muc.filter(x => x.ket !== 'dat').map(x => x.ma));
   }
-  eq(C0.THU_VIEN.map(x => x.loai), ['tu', 'tap', 'giuong', 'vach', 'bep'], 'thư viện: tủ áo, táp, giường, vách, bếp (1.34.1: một nhóm bếp 3 mục)');
+  eq(C0.THU_VIEN.map(x => x.loai), ['tu', 'tap', 'giuong', 'vach', 'bep', 'gct', 'giay', 'bocong'], 'thư viện: tủ áo, táp, giường, vách, bếp (1.34.1: một nhóm bếp 3 mục), gầm cầu thang (1.49.0)');
   ok(C0.THU_VIEN[0].ds === C0.MAU_TU, 'thư viện tủ áo = bộ mẫu tủ áo');
   // GIƯỜNG: phủ bì theo nệm, lòng giường đúng khe
   for (const [ma, nem] of [['G12-T', [1200, 2000]], ['G16-T', [1600, 2000]], ['G18-B', [1800, 2000]], ['G16-NK', [1600, 2000]]]) {
@@ -1806,7 +1810,7 @@ T('Giường, táp, vách — bản vá sau soát (bản 1.32)', () => {
 // Tủ bếp là một loại sản phẩm (`loai_sp: 'bep'`) đi bộ dựng tủ, rẽ nhánh theo `spec.bep`. Tủ áo / táp / giường / vách phải ra GIỐNG HỆT bản 1.32 (băm trong mau-cu-1.32.json,
 // dựng bằng lõi e182fd7). Khối này nạp một bản lõi MỚI (không đụng bản đã ghim ở đầu tệp); số đo bếp dùng mặc định thật (hậu 6,5, chân 100), riêng kết cấu tủ áo đã ghim như các khối cũ.
 T('Tủ áo / táp / giường / vách giữ nguyên từng byte so với bản 1.32 (bản 1.33)', () => {
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; ghimDV(C);
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C); ghimDV(C);
   const H = require('./mau-cu.js'), F = require('./mau-cu-1.32.json');
   // (1.36.4 — "lỗ cam chốt hở ra ngoài rất xấu") tấm đứng lộ mặt trước nay giấu lỗ vào mặt trong (fd false / bd true, dấu giau_lo). Tệp băm là bản ghi 1.32 →
   // phép so trả các tấm mang dấu về fd / bd cũ (cả hai bật — bản ≤ 1.36.3 không tấm nào trong số đó khai khác) và bỏ dấu: ngoài cờ khoan mặt, không đổi gì khác.
@@ -2164,7 +2168,7 @@ T('Tủ bếp — chuẩn anh chốt (bản 1.33.1)', () => {
   const D = C.DEFAULT_SPEC, B0 = C.DEFAULT_BEP, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma)));
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.|43\.|44\.|45\.|46\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
+  ok(/^1\.(33\.1|34\.|35\.|36\.|37\.|38\.|39\.|40\.|41\.|42\.|43\.|44\.|45\.|46\.|47\.|48\.|49\.)/.test(C.VERSION), 'phiên bản từ 1.33.1', C.VERSION);
   // #1 mặt đá 860
   eq([B0.cao_mat, B0.day_da, B0.van_lot, B0.cach_tren, B0.cao_tren, B0.noc, B0.tay_nam], [860, 20, 0, 700, 800, 'giang', 'vat'], 'DEFAULT_BEP: mặt đá 860, đá 20, tủ trên cách 700 cao 800, giằng, tay nắm vát');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO];
@@ -2342,7 +2346,7 @@ T('Dãy bếp (bản 1.34) — ô hốc, khoang tủ lạnh, tủ lò, kệ, gó
   const D = C.DEFAULT_SPEC, ap = ma => JSON.parse(JSON.stringify(C.apMau(D, ma))), t = D.van.t, tc = D.van.t_canh;
   const loiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'loi').map(x => x.t), canhBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'luu_y').map(x => x.t), ghiBep = M => M.kq.filter(x => x.ma === 'bep' && x.muc === 'ghi').map(x => x.t);
   const P2 = (M, l) => M.parts.filter(p => p.loai === l), pkBep = M => C.cutList(M).phu_kien.filter(x => x.bep);
-  eq(C.VERSION, '1.46.1', 'phiên bản 1.46.1');
+  eq(C.VERSION, '1.49.5', 'phiên bản 1.49.5');
   const MAU = [...C.MAU_BEP_DUOI, ...C.MAU_BEP_TREN, ...C.MAU_BEP_CAO], co = ma => MAU.some(m => m.ma === ma);
   for (const ma of ['BC-TL-700', 'BC-TL-830', 'BC-TL-910', 'BC-LO-600', 'BD-KE-150', 'BD-KE-200', 'BD-KE-300', 'BT-KE-150', 'BT-KE-200', 'BT-KE-300',
     'BD-GOC-900-T', 'BD-GOC-900-P', 'BD-GOC-990-T', 'BD-GOC-990-P', 'BD-GOCLA-900-T', 'BD-GOCLA-900-P', 'BT-GOC-900-T', 'BT-GOC-900-P', 'BT-GOC-990-T', 'BT-GOC-990-P', 'BT-GOCLA-900-T', 'BT-GOCLA-900-P']) ok(co(ma), `có mẫu ${ma}`);
@@ -2922,7 +2926,10 @@ T('Dãy bếp (bản 1.34) — vòng soát 3', () => {
 
 // Bản 1.35 — LUẬT CHIA DÃY BẾP MỚI (anh Thanh 14/10/2026, hộp tích — thay hàm chấm điểm 1.34) + tủ lạnh dương / âm từ máy gõ, "+ Tủ lạnh" ở mỗi đầu,
 // tủ trên 2 tầng kịch trần, cánh khung kính + LED âm đáy tủ trên (theo ảnh bếp mẫu). Viết trước khi sửa lõi; số chưa đo ở xưởng [CĐ]: ngưỡng cỡ 3400 / 2600,
-// trần 2700, khe trần 10, tầng trên tối thiểu 250, hở tủ lạnh âm 5 / 10 / 0, khung kính 60, rãnh LED 12 × 8 cách mép trước 40, 10 W/m.
+// trần 2700, khe trần 10, tầng trên tối thiểu 250, hở tủ lạnh âm 5 / 10 / 0, khung kính 60, rãnh LED 12 × 8 cách mép trước 40 (từ 1.49.4 là 25, tránh chén cam), 10 W/m.
+// (1.49.4) rãnh LED đáy tủ trên dời từ cách mép trước 40 về 25 (tránh chén cam). Các mã băm khoá cứng của dãy bếp (lõi 1.37.4 … 1.39.1) tính lúc lời ghi còn là 40:
+// trước khi băm đổi riêng con số đó về 40, để mã băm vẫn canh được mọi thứ khác của tấm / mẫu / phụ kiện y như lõi cũ.
+const ledCu = t => t.replace(/(rãnh (?:LED )?12 × (?:sâu )?8 (?:mặt dưới|dưới đáy), cách mép trước )25(?!\d)/g, '$140');
 T('Dãy bếp — luật chia 1.35, tủ lạnh dương / âm, tầng trên kịch trần, kính + LED', () => {
   const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; ghimDV(C);
   C.DEFAULT_SPEC.thung.noc_day = 'lot'; C.DEFAULT_SPEC.ngan_keo.khung_mat = 0;
@@ -4338,6 +4345,16 @@ T('Tủ trên hậu lùi 17 + xà âm dương (bản 1.37.3)', () => {
   // (6) cánh lật + LED + góc trên
   { const M = C.build(C.datLat(C.apMau(D, 'BT-CANH-600'), true)); ok(!M.errors.length && XA(M).length && M.parts.some(p => p.lat), 'cánh lật: dựng được, có xà', M.errors); }
   { const s = C.apMau(D, 'BT-CANH-600'); s.bep.led = 1; const M = C.build(C.normalize(s)); ok(P2(M, 'DAY').every(p => /rãnh LED/.test(p.gia_cong || '') && near(p.y1, s.sau_thung)), 'LED: rãnh đáy, đáy tới mép sau'); }
+  // (1.49.4) rãnh LED đáy tủ trên phải nằm hẳn TRƯỚC chén cam trước (cam cách đầu mặt chạm 50, chén Ø12, hở 3 — đo trên Chenfeng thật 27/12/2026): rãnh chạm chén là Chenfeng lặng lẽ bỏ cam.
+  // Bản 1.35 ghi "cách mép trước 40" → dải 40 … 52 trùng chén 44 … 56. Viết trước khi sửa lõi.
+  { for (const ma of ['BT-CANH-600', 'BT-CANH-800']) { const s = C.apMau(D, ma); s.bep.led = 1; const M = C.build(C.normalize(s)), hoi = M.parts.filter(p => p.loai === 'HOI'), pk = C.cutList(M).phu_kien.find(x => /Dải LED/.test(x.ten));
+      for (const p of P2(M, 'DAY')) { const m = /soi rãnh LED ([\d,]+) × sâu ([\d,]+) mặt dưới, cách mép trước ([\d,]+), suốt chiều ngang/.exec(p.gia_cong || ''), so = m && m.slice(1).map(x => Number(x.replace(',', '.')));
+        const c0 = Math.max(p.y0, Math.min(...hoi.map(h => h.y0)));
+        ok(so && p.y0 + so[2] + so[0] + 3 <= c0 + 50 - 6 + 1e-6, `${ma}: rãnh LED đáy nằm hẳn trước chén cam trước (dải + hở 3 ≤ 44 tính từ đầu mặt chạm)`, [p.gia_cong, p.y0, c0]);
+        ok(so && so[1] <= p.t - 6 && so[2] >= 15, `${ma}: rãnh LED còn thịt ván ≥ 6, cách mép ≥ 15`, so);
+        ok(pk && new RegExp('cách mép trước ' + String(so && so[2]).replace('.', ',') + '$').test(pk.ghi_chu), `${ma}: dòng phụ kiện ghi cùng số cách mép với tấm đáy`, pk && pk.ghi_chu);
+        // (anh Thanh 28/12/2026: "LED chung cho các tủ") tủ bếp và tủ thường dùng MỘT bộ số rãnh đèn — đổi DEN_* là đổi cả hai
+        eq(so, [C.DEN_RONG, C.DEN_SAU, C.DEN_CACH], `${ma}: rãnh LED tủ bếp đúng bộ số chung của rãnh đèn (rộng, sâu, cách mép trước)`); } } }
   // (7) tủ cũ: treo 'thanh' dựng y kết cấu 1.37.2 (thanh treo, hậu theo Chuẩn xưởng, vít nở); thiếu khoá ở tủ đã vẽ / file cũ = 'thanh'
   { const s = C.apMau(D, 'BT-CANH-600'); s.bep.treo = 'thanh'; const M = C.build(C.normalize(s));
     ok(M.parts.some(p => p.ten === 'Thanh treo') && !XA(M).length && P2(M, 'HAU').every(p => near(p.y1, s.sau_thung)) && M.phu_kien.some(x => /Vít nở treo tủ trên/.test(x.ten)), 'treo thanh: thanh treo + hậu phủ + vít nở như cũ', M.parts.map(p => p.ten));
@@ -4427,8 +4444,8 @@ T('Tủ trên âm dương: hậu cùng màu thùng (bản 1.37.4)', () => {
 // chốt bằng hộp tích — bản thiết kế bep/than-lien.md): DÃY BẾP THÂN LIỀN theo ĐOẠN — vách đơn đứng trên đáy liền, khoét khấu góc trên cho giằng / xà âm dương chạy suốt,
 // đế dọc dưới vách tủ dưới, tủ chậu / góc / khối cao thùng riêng, đoạn ≤ 4 khoang, tủ dưới ≤ khổ ván, tủ trên ≤ 1800, tự đổi bên bản lề. bo.than = 'tung_tu' = y 1.37.4.
 T('Dãy bếp thân liền (bản 1.38.0)', () => {
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; ghimDV(C);
-  const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C); ghimDV(C);
+  const bam = t => { t = ledCu(t); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const E1 = { kieu: 'I', canh: [{ dai: 4500 }], tl: { may: 'bon_canh_830', dau: 'dau', ban_le: 'tuong' }, ong: { canh: 0, s: 3700 } };
   const E2 = { kieu: 'L', canh: [{ dai: 3050, dau: 'tuong' }, { dai: 2450, cuoi: 'ho' }], tl: null, ong: { canh: 0, s: 3050 - 2130 }, bep: { canh: 1 } };
   const E3 = { kieu: 'I', canh: [{ dai: 3170 }], tl: null, ong: { canh: 0, s: 2300 } };
@@ -4682,8 +4699,8 @@ T('Dãy bếp thân liền — vòng soát 2 (bản 1.38.0)', () => {
 
 T('Tủ dưới khung đế + thanh chập đôi (bản 1.39.0)', () => {
   // anh Thanh 24/10/2026 (tin nhắn của thợ, chốt bằng hộp tích — bep/de-van.md): hồi ngồi trên đáy liền, khung đế ván 100, thanh trước 70 chập đôi, thanh sau 160, hậu 600
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;      // lõi KHÔNG ghim: chuẩn mới
-  const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C);      // lõi KHÔNG ghim: chuẩn mới
+  const bam = t => { t = ledCu(t); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const cl = o => JSON.parse(JSON.stringify(o)), ap = ma => cl(C.apMau(C.DEFAULT_SPEC, ma)), t = 17.5;
   const coRanh = q => q.holes && q.holes.some(h => h.kieu === 'ranh');
   const chongM = M => { const o = []; for (let i = 0; i < M.parts.length; i++) for (let j = i + 1; j < M.parts.length; j++) { const a = M.parts[i], b = M.parts[j]; if ((a.mong && coRanh(b)) || (b.mong && coRanh(a))) continue; if (C.overlap(a, b) > 0) o.push(a.ten + '×' + b.ten); } return o; };
@@ -4950,8 +4967,8 @@ T('Khấu hồi ngoài cho thanh trước liền (bản 1.39.1)', () => {
   // anh Thanh 27/10/2026 (ảnh 3D đoạn 4 khoang, khoanh hai đầu thanh trước: "chỗ này phải khấu để xà ngoài được liền mạch chứ", chốt bằng hộp tích):
   // HỒI NGOÀI khoét khấu góc trên trước t × 70, CHỈ lớp ngoài "Thanh trước ngoài" chạy liền hết bề tủ / đoạn (đầu phẳng mặt ngoài hồi); lớp trong vẫn lọt giữa
   // hai hồi; vách giữa giữ khấu 2t × 70. Mọi tủ dưới khung đế ván; hồi xuống sàn y 1.39.0. Lõi KHÔNG ghim (chuẩn mới).
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
-  const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C);
+  const bam = t => { t = ledCu(t); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const cl = o => JSON.parse(JSON.stringify(o)), ap = ma => cl(C.apMau(C.DEFAULT_SPEC, ma)), t = 17.5;
   const coRanh = q => q.holes && q.holes.some(h => h.kieu === 'ranh');
   const chongM = M => { const o = []; for (let i = 0; i < M.parts.length; i++) for (let j = i + 1; j < M.parts.length; j++) { const a = M.parts[i], b = M.parts[j]; if ((a.mong && coRanh(b)) || (b.mong && coRanh(a))) continue; if (C.overlap(a, b) > 0) o.push(a.ten + '×' + b.ten); } return o; };
@@ -5079,8 +5096,8 @@ T('Xà chân liền + máy rửa bát (bản 1.40.0)', () => {
   // hồi trái … mặt ngoài hồi phải; đoạn thân liền: hết đoạn), đế hông / đế dọc dừng sau lưng xà (khung đế "khấu" góc dưới trước) → hai module kề nhau ghép xà sát
   // cùng mặt phẳng = một đường thẳng. (3) "thiếu khoang MRB nữa nhé": khoang máy rửa bát âm toàn phần (chip MRB tủ lẻ, "+ MRB" bộ bếp, chip Từng khoang).
   // Lõi KHÔNG ghim (chuẩn mới). Số băm "1.39.1" lấy từ lõi 1.39.1 trước khi sửa.
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
-  const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C);
+  const bam = t => { t = ledCu(t); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const cl = o => JSON.parse(JSON.stringify(o)), ap = ma => cl(C.apMau(C.DEFAULT_SPEC, ma)), t = 17.5;
   const coRanh = q => q.holes && q.holes.some(h => h.kieu === 'ranh');
   const chongM = M => { const o = []; for (let i = 0; i < M.parts.length; i++) for (let j = i + 1; j < M.parts.length; j++) { const a = M.parts[i], b = M.parts[j]; if ((a.mong && coRanh(b)) || (b.mong && coRanh(a))) continue; if (C.overlap(a, b) > 0) o.push(a.ten + '×' + b.ten); } return o; };
@@ -5368,7 +5385,7 @@ T('Hốc máy rửa bát không thùng (bản 1.40.1)', () => {
   // anh Thanh 29/10/2026: "MRB k đóng thùng riêng, hốc máy rửa bát để 610x815x550, theo tiêu chuẩn này đi". Khoang máy rửa bát = HỐC TRỐNG giữa hai tủ kề (hồi của
   // chúng là hai thành hốc): rộng 610 giữa hai mặt hồi, cao ≥ 815 (sàn … mặt dưới đá), sâu ≥ 550; module chỉ gồm cánh ốp + xà chân ốp (+ ốp hông ở đầu hở).
   // Số băm "1.40.0" lấy từ lõi 1.40.0 trước khi sửa (git show 0e96f9d:src/mncf-core.js).
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C);
   const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const cl = o => JSON.parse(JSON.stringify(o)), ap = ma => cl(C.apMau(C.DEFAULT_SPEC, ma)), t = 17.5, tc = 17.5;
   const Pl = (M, l) => M.parts.filter(p => p.loai === l);
@@ -5549,7 +5566,7 @@ T('Chỉ hốc máy rửa bát 610 (bản 1.40.2)', () => {
   // anh Thanh 02/11/2026 (hộp tích): "chỉ 610 thôi sao có hốc 460 là ntn" → bỏ hẳn máy 45 / hốc 460. Đá nhịp hốc 610 "Không cần" thanh đỡ; tấm ốp thành hốc
   // sát tường "Như cánh" (dày + màu cánh). Tủ đã vẽ: 1.40.0 thùng riêng (mrb_thung 1) y cũ; 1.40.1 hốc 460 → specDaVe ghi mrb_45 1 (dò lại đúng như lúc vẽ).
   // Số băm "1.40.1" lấy từ lõi 1.40.1 trước khi sửa (git show 2655055:src/mncf-core.js).
-  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu; khoanCu(C);
   const bam = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return ('0000000' + h.toString(16)).slice(-8); };
   const cl = o => JSON.parse(JSON.stringify(o)), ap = ma => cl(C.apMau(C.DEFAULT_SPEC, ma));
   const hP = M => bam(JSON.stringify(M.parts)), hM = M => bam(JSON.stringify([M.parts, M.templates, M.kq, M.phu_kien || null, M.da || null]));
@@ -5702,6 +5719,601 @@ T('Kho mẫu: phân loại từng mẫu (bản 1.45.0)', () => {
     ['Tủ lạnh', [], 'bep'], ['Module 3', ['Shop mẫu'], 'khac'], ['', null, 'khac'], [null, null, 'khac']];
   for (const [t, d, k] of V) eq(C.loaiKho(t, d), k, `${t} → ${k}`);
   eq(new Set(C.LOAI_KHO.map(l => l[0])).size, C.LOAI_KHO.length, 'mã loại không trùng');
+});
+
+// Bản 1.47.0 — anh Thanh 26/12/2026: "Tất cả đều dùng cam 12 hết không dùng 15 ba thành phần".
+T('Mọi tấm khoan Cam12 (bản 1.47.0)', () => {
+  const tu = (them) => Object.assign({ rong: 900, cao: 2400, sau_thung: 582.5, khoang: [{ rong: 'auto', canh: 2, dot: [1200], o: [] }] }, them || {});
+  eq([C.DEFAULT_SPEC.khoan.thung, C.DEFAULT_SPEC.khoan.phao], ['Cam12', 'Cam12'], 'chuẩn xưởng: thùng và phào cùng Cam12');
+  const M = C.build(tu()), kieu = [...new Set(M.parts.map(p => p.khoan))].filter(k => k !== C.KHONG_KHOAN);
+  eq(kieu, ['Cam12'], 'tủ mặc định: tấm nào có khoan thì khoan Cam12');
+  const nc = C.nangCap(tu({ khoan: { thung: 'Cam3Tp', phao: 'Cam12' } }), '1.46.1');
+  ok(nc.spec.khoan.thung === 'Cam12' && nc.doi.length === 1 && /Cam12/.test(nc.doi[0]) && /Cam3Tp/.test(nc.doi[0]), 'bảng mở lại sau khi lên bản: thùng Cam3Tp → Cam12, có báo', nc);
+  ok(!C.nangCap(nc.spec, '1.47.0').doi.length, 'lần sau không báo nữa');
+  const rieng = C.nangCap(tu({ khoan: { thung: 'Cam xưởng B', phao: 'Cam12' } }), '1.46.1');
+  ok(rieng.spec.khoan.thung === 'Cam xưởng B' && !rieng.doi.length, 'tên kiểu khoan người dùng tự gõ thì giữ', rieng);
+  ok(C.nangCap(tu({ khoan: { thung: 'Cam3Tp', phao: 'Cam12' } }), '1.47.0').spec.khoan.thung === 'Cam3Tp', 'từ 1.47.0 người dùng tự chọn lại Cam3Tp thì giữ');
+  ok(!C.nangCap(tu(), '1.46.1').doi.length, 'thông số không ghi kiểu khoan: không có gì để báo');
+  eq(C.normalize(C.specDaVe(tu(), '1.46.1')).khoan.thung, 'Cam3Tp', 'tủ ĐÃ VẼ trước 1.47 mà thiếu khoá: dựng lại đúng kiểu khoan lúc vẽ');
+  eq(C.normalize(C.specDaVe(tu({ khoan: { thung: 'Cam12', phao: 'Cam12' } }), '1.46.1')).khoan.thung, 'Cam12', 'tủ đã vẽ có ghi kiểu khoan: giữ đúng cái đã ghi');
+  eq(C.normalize(C.specDaVe(tu(), '1.47.0')).khoan.thung, 'Cam12', 'tủ vẽ từ 1.47: Cam12');
+});
+
+// Bản 1.49.0 (anh Thanh 26/12/2026 chọn làm trước trong bộ tủ khó, nóc dốc "đặt lên, bắt vít"): TỦ GẦM CẦU THANG — dựng tủ một thân rồi lõi cắt theo đường dốc.
+// Số đo trục của Chenfeng (đường bao tấm type 1 / 2, Rot của tấm nằm nghiêng) đo trên Chenfeng thật 26/12/2026 — xem chú thích trước catDoc trong lõi.
+T('Tủ gầm cầu thang (bản 1.49.0)', () => {
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
+  const tu = (them) => Object.assign({ rong: 2000, cao: 1300, sau_thung: 500, doc: { bat: 1, thap: 420, ben_cao: 'phai' }, phao: { trai: 0, phai: 0, tren: 0 },
+    khoang: [{ rong: 'auto', canh: 1, ban_le: 'phai', dot: [] }, { rong: 'auto', canh: 2, dot: [400] }, { rong: 'auto', canh: 2, dot: [400, 800] }] }, them || {});
+  const E = 0.02;
+  // mọi điều phải đúng với một tủ dựng không lỗi
+  const soat = (M, ten) => {
+    const s = M.spec, t = s.van.t, hoi = M.parts.filter(p => p.loai === 'HOI').sort((a, b) => a.x0 - b.x0), X0 = hoi[0].x0, X1 = hoi[hoi.length - 1].x1, G = C.soDoc(s, { X0, X1, t });
+    const noc = M.parts.filter(p => p.nghieng).sort((a, b) => a.x0 - b.x0), xau = [];
+    if (!noc.length) return [`${ten}: không có nóc dốc`];
+    if (M.parts.some(p => p.loai === 'NOC' && !p.nghieng)) xau.push('còn nóc phẳng');
+    for (const p of M.parts) {
+      if (p.nghieng) continue;
+      const mat = p.loai === 'CANH' || p.loai === 'PHAO' || (p.loai === 'HAU' && p.phu), ngoai = p.x1 <= X0 + 0.011 || p.x0 >= X1 - 0.011;
+      const dinh = p.dg ? p.dg : [[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]];
+      for (const [x, z] of dinh) {
+        const tran = mat || ngoai ? G.zs(x) : G.zu(Math.min(G.xb1, Math.max(G.xb0, x)));
+        if (z > tran + E) { xau.push(`${p.ten} [${p.x0}…${p.x1}] nhô lên trên dốc ở x ${x}: ${z} > ${Math.round(tran * 100) / 100}`); break; }
+      }
+      if (p.dg) {
+        const xs = p.dg.map(v => v[0]), zs = p.dg.map(v => v[1]);
+        if (Math.abs(Math.min(...xs) - p.x0) > E || Math.abs(Math.max(...xs) - p.x1) > E || Math.abs(Math.min(...zs) - p.z0) > E || Math.abs(Math.max(...zs) - p.z1) > E) xau.push(`${p.ten}: hộp bao không khớp đa giác`);
+        if (p.type !== 2) xau.push(`${p.ten}: chỉ tấm mặt (type 2) mới mang đa giác`);
+        const dt = p.dg.reduce((S, q, i) => S + q[0] * p.dg[(i + 1) % p.dg.length][1] - p.dg[(i + 1) % p.dg.length][0] * q[1], 0);
+        if (!(dt > 0)) xau.push(`${p.ten}: đa giác phải ngược chiều kim đồng hồ`);
+      }
+      if (p.type === 0 && !ngoai && (p.loai === 'DOT' || p.loai === 'DAY')) {      // tấm nằm còn lại: hai đầu tì trọn vào tấm đứng
+        const tr = M.parts.find(q => q.type === 1 && Math.abs(q.x1 - p.x0) < E), ph = M.parts.find(q => q.type === 1 && Math.abs(q.x0 - p.x1) < E);
+        if (!tr || !ph || tr.z1 < p.z1 - E || ph.z1 < p.z1 - E) xau.push(`${p.ten} +${p.z0} khoang ${p.khoang + 1}: đầu tấm cao hơn tấm đứng đỡ nó`);
+      }
+      if (p.loai === 'CANH' && p.ban_le) {
+        const xh = p.ban_le.ben === 'trai' ? p.x0 : p.x1, hb = Math.min(...p.dg ? [Math.max(...p.dg.filter(v => Math.abs(v[0] - xh) < E).map(v => v[1])) - p.z0] : [p.z1 - p.z0]);
+        if (p.ban_le.so < 2 || p.ban_le.z.some(z => z < 17.5 - E || z > hb - 17.5 + E)) xau.push(`${p.ten} khoang ${p.khoang + 1}: bản lề nằm ngoài cạnh bản lề cao ${hb}: ${JSON.stringify(p.ban_le.z)}`);
+      }
+    }
+    // hồi, vách: đỉnh chạm mặt dưới nóc dốc (không hở quá 0,05)
+    for (const p of M.parts) if (p.loai === 'HOI' || p.loai === 'VACH') {
+      const tran = G.tranThung(p.x0, p.x1);
+      if (Math.abs(p.z1 - tran) > 0.05) xau.push(`${p.ten} [${p.x0}]: đỉnh ${p.z1} không chạm nóc dốc (${Math.round(tran * 1000) / 1000})`);
+    }
+    // nóc dốc (một hoặc nhiều tấm nối đầu): mặt trên nằm đúng đường dốc, gọn trong mép ngoài hai hồi, dài đúng, không tấm nào quá khổ ván, nối kín từ hồi này sang hồi kia
+    for (const N of noc) {
+      const [a, b, c2, d] = N.dg;
+      for (const q of [c2, d]) if (Math.abs(q[1] - G.zs(q[0])) > E) xau.push(`nóc dốc: mặt trên lệch đường dốc ở x ${q[0]}`);
+      for (const q of [a, b]) if (Math.abs(q[1] - G.zu(q[0])) > E) xau.push(`nóc dốc: mặt dưới lệch ở x ${q[0]}`);
+      if (N.x0 < X0 - E || N.x1 > X1 + E) xau.push(`nóc dốc thò ra ngoài hai hồi: ${N.x0}…${N.x1}`);
+      if (Math.abs(Math.hypot(b[0] - a[0], b[1] - a[1]) - N.nghieng.dai) > E || Math.abs(Math.hypot(d[0] - a[0], d[1] - a[1]) - t) > E) xau.push('nóc dốc: dài / dày không khớp đa giác');
+      if (N.khoan !== C.KHONG_KHOAN) xau.push('nóc dốc phải không khoan (bắt vít)');
+      if (N.nghieng.dai > s.van.kho_dai + E) xau.push(`nóc dốc dài ${N.nghieng.dai} quá khổ ván`);
+      if (Math.abs(N.nghieng.pos[0] - a[0]) > E || Math.abs(N.nghieng.pos[2] - a[1]) > E) xau.push('nóc dốc: Pos phải là góc dưới phía x nhỏ');
+    }
+    for (let i = 1; i < noc.length; i++) if (Math.hypot(noc[i].dg[0][0] - noc[i - 1].dg[1][0], noc[i].dg[0][1] - noc[i - 1].dg[1][1]) > E) xau.push(`hai tấm nóc dốc ${i} và ${i + 1} không nối kín`);
+    if (Math.abs(noc.reduce((n, p) => n + p.nghieng.dai, 0) - (X1 - X0 - t * G.sn) / G.cs) > E * noc.length) xau.push('tổng dài nóc dốc không đủ từ hồi này sang hồi kia');
+    if (Math.abs(noc[0].x0 - X0) > E || Math.abs(noc[noc.length - 1].x1 - X1) > E) xau.push('nóc dốc không phủ hết bề ngang thùng');
+    // mẫu Chenfeng còn lại nằm trọn dưới nóc dốc
+    for (const tp of M.templates) if (tp.pos[2] + tp.box[2] > G.tranThung(tp.pos[0], tp.pos[0] + tp.box[0]) + E) xau.push(`mẫu ${tp.loai} khoang ${tp.khoang + 1} cấn dốc`);
+    return xau.map(x => `${ten}: ${x}`);
+  };
+
+  // 1. tủ thường không đổi
+  ok(C.normalize({}).doc === undefined && C.build({}).parts.every(p => !p.dg && !p.nghieng), 'tủ thường: không có khoá doc, không tấm nào cắt xiên');
+  ok(C.normalize({ doc: { bat: 0, thap: 300 } }).doc === undefined, 'doc.bat = 0: bỏ khoá');
+  ok(C.normalize({ loai_sp: 'tap', doc: { bat: 1, thap: 300 } }).doc === undefined && C.normalize({ loai_sp: 'bep', doc: { bat: 1, thap: 300 } }).doc === undefined, 'táp, tủ bếp: chưa làm gầm cầu thang — bỏ khoá');
+  const n = C.normalize(tu({ than: { cao_duoi: 900 }, phao: { trai: 50, phai: 50, tren: 50 }, thung: { noc_day: 'phu_hoi' } }));
+  eq([n.doc, n.than.cao_duoi, n.phao.tren, n.thung.noc_day, n.phao.trai], [{ bat: 1, thap: 420, ben_cao: 'phai' }, 0, 0, 'lot', 50], 'gầm cầu thang: một thân, không phào trên, nóc / đáy lọt; phào hai bên giữ');
+
+  // 2. tủ mẫu: dốc lên bên phải
+  const M = C.build(tu()), P = ten => M.parts.filter(p => p.ten === ten);
+  eq([M.errors, M.warnings], [[], []], 'tủ 2000 × 1300, đầu thấp 420: dựng không lỗi, không cảnh báo');
+  eq(soat(M, 'mẫu'), [], 'mọi tấm nằm dưới dốc, hồi / vách chạm nóc dốc, nóc dốc đúng đường');
+  const N = M.parts.find(p => p.nghieng), goc = Math.atan((1300 - 420) / 2000) * 180 / Math.PI;
+  eq(M.parts.filter(p => p.nghieng).length, 1, 'tủ 2000: nóc dốc một tấm liền');
+  ok(Math.abs(N.nghieng.goc - goc) < 1e-3 && N.nghieng.rot[1] < 0 && N.nghieng.rot[0] === 0 && N.nghieng.rot[2] === 0, 'dốc lên bên phải: Rot = [0, −góc, 0]', N.nghieng);
+  ok(Math.abs(N.nghieng.dai - (2000 - 17.5 * Math.sin(goc * Math.PI / 180)) / Math.cos(goc * Math.PI / 180)) < 0.01, 'nóc dốc dài = (bề ngang − dày × sin) / cos', N.nghieng.dai);
+  ok(P('Hồi trái')[0].z1 < P('Hồi phải')[0].z1 && P('Hồi trái')[0].z0 === 0, 'hồi trái thấp, hồi phải cao, đều xuống sàn');
+  const canh = M.parts.filter(p => p.loai === 'CANH'), hau = M.parts.filter(p => p.loai === 'HAU');
+  ok(canh.length === 5 && canh.every(p => p.dg && p.dg.length === 4) && hau.length === 3 && hau.every(p => p.dg && p.dg.length === 4), 'cánh và hậu: tứ giác có cạnh trên xiên', [canh.length, hau.length]);
+  ok(canh.every(p => Math.abs(p.dg[2][1] - (420 + 880 * p.dg[2][0] / 2000 - 1)) < E && Math.abs(p.dg[3][1] - (420 + 880 * p.dg[3][0] / 2000 - 1)) < E), 'cạnh trên của cánh cách đường dốc đúng khe biên 1');
+  ok(hau.every(p => Math.abs(p.dg[2][1] - (420 + 880 * p.dg[2][0] / 2000 - 1)) < E), 'cạnh trên của hậu lùi mép 1 dưới đường dốc');
+  ok(M.info.doc && M.info.doc.ben_cao === 'phai' && M.info.doc.bo_dot === 0 && M.info.canh.so === 5 && M.info.canh.ban_le === canh.reduce((a, p) => a + p.ban_le.so, 0), 'info: số cánh, số bản lề tính lại sau khi cắt', [M.info.doc, M.info.canh]);
+
+  // 3. xuất sang Chenfeng: đường bao đa giác theo hộp bao, nóc dốc mang Rot + Pos, tấm khác không có Rot
+  const cf = C.toChenfeng(M).json.ModelSpace, bN = cf.find(b => b.Rot), bC = cf.find(b => b.Name === 'Cánh phải');
+  ok(cf.filter(b => b.Rot).length === 1 && bN.Name === 'Nóc dốc' && bN.BrType === 0 && bN.PositionType === 1, 'chỉ nóc dốc mang Rot');
+  eq([bN.Rot, bN.Pos, bN.Thickness, bN.ContourCurve.map(q => q.pt)], [N.nghieng.rot, N.nghieng.pos, 17.5, [[0, 0], [N.nghieng.rong, 0], [N.nghieng.rong, N.nghieng.dai], [0, N.nghieng.dai]]], 'nóc dốc: chữ nhật sâu × dài, đặt ở góc dưới đầu thấp');
+  ok(Math.abs(N.nghieng.pos[0] - 17.5 * Math.sin(goc * Math.PI / 180)) < 0.01 && N.x0 === 0 && N.x1 === 2000, 'đầu thấp: góc dưới lùi vào dày × sin để góc trên đúng mép ngoài hồi', N.nghieng.pos);
+  ok(bN.EachEdgeDrills.every(x => x === C.KHONG_KHOAN) && bN.FrontDrill === false && bN.BackDrill === false, 'nóc dốc: không khoan cạnh, không khoan mặt');
+  const c0 = canh.find(p => p.ten === 'Cánh phải');
+  eq([bC.ContourCurve.map(q => q.pt), bC.Pos], [c0.dg.map(v => [Math.round((v[0] - c0.x0) * 1000) / 1000, Math.round((v[1] - c0.z0) * 1000) / 1000]), [c0.x0, c0.y0, c0.z0]], 'cánh: đường bao = đa giác trừ góc nhỏ nhất (u = x − x0, v = z − z0 — đo trên Chenfeng)');
+  ok(cf.filter(b => b.Name === 'Hồi trái' || b.Name === 'Vách').every(b => b.ContourCurve.length === 4 && !b.Rot), 'hồi, vách: vẫn chữ nhật (cắt phẳng)');
+  const cl = C.cutList(M), rN = cl.rows.find(r => r.ten === 'Nóc dốc');
+  ok(rN && rN.sl === 1 && rN.dai === Math.round(N.nghieng.dai * 100) / 100 && rN.rong === 493.5 && rN.day === 17.5 && rN.khoan === 'không khoan' && /bắt vít/.test(rN.ghi_chu), 'bảng cắt: nóc dốc theo cỡ thật, không khoan, ghi bắt vít', rN);
+  ok(cl.rows.filter(r => /cắt xiên/.test(r.ghi_chu || '')).length >= 6, 'bảng cắt: cánh, hậu ghi "cắt xiên theo dốc"');
+  ok(C.keHoachGoc(tu()).loi.some(x => /gầm cầu thang/.test(x)), 'lệnh gốc không vẽ được → nhập tấm');
+  { const hs = C.heSo(tu()); eq([hs.bien, hs.ly_do, hs.kich.slice(0, 2)], [{ L: null, W: null, H: null }, { L: 'khong_deu', W: 'khong_deu', H: 'khong_deu' }, [2000, 517.5]], 'module trong Chenfeng: Rộng / Sâu / Cao chỉ để xem (đổi là đổi độ dốc)');
+    ok(hs.kich[2] > 1290 && hs.kich[2] <= 1300, 'hộp bao cao gần bằng Cao phủ bì (đỉnh dốc là một điểm ở mép ngoài, tấm cao nhất thấp hơn chút)', hs.kich); }
+  const svg = C.elevationSVG(M), h3 = C.hinh3D(M);
+  ok((svg.match(/data-dg="1"/g) || []).length >= 9 && /<svg/.test(h3), 'hình đứng vẽ đa giác cho tấm cắt xiên và nóc dốc; hình 3D dựng được', (svg.match(/data-dg="1"/g) || []).length);
+  { // nét đứt chỉ chiều mở: đi từ hai góc của cạnh bản lề tới giữa cạnh mở CỦA ĐA GIÁC, không phải của hộp bao (không thò lên trên đường dốc)
+    const sc = C.elevationSVG(M, { canh: true }), so = s => s.trim().split(/\s+/).map(q => q.split(',').map(Number));
+    const dgs = [...sc.matchAll(/<polygon data-dg="1" points="([^"]+)"/g)].map(m => so(m[1])), mo = [...sc.matchAll(/<polyline data-mo-dg="1" points="([^"]+)"/g)].map(m => so(m[1]));
+    const gan = (a, b) => Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02;
+    const dung = mo.filter(q => dgs.some(g => g.length === 4 && g.some(v => gan(v, q[0])) && g.some(v => gan(v, q[2])) && Math.abs(q[0][0] - q[2][0]) < 0.02
+      && (() => { const e = g.filter(v => Math.abs(v[0] - q[1][0]) < 0.02); return e.length === 2 && gan([e[0][0], (e[0][1] + e[1][1]) / 2], q[1]); })()));
+    eq([mo.length, dung.length], [canh.length, canh.length], 'hình đứng: nét mở của cánh cắt xiên bám theo đa giác của cánh'); }
+  { // chongXien: hai hình chữ nhật trong một mặt cắt — dùng để soát tấm nằm nghiêng trên bản vẽ thật (hộp bao của nóc dốc trùm lên hồi, vách)
+    const hop = (x0, x1, z0, z1) => ({ c: [(x0 + x1) / 2, (z0 + z1) / 2], u: [1, 0], hu: (x1 - x0) / 2, hn: (z1 - z0) / 2 }), g = 30 * Math.PI / 180, cs = Math.cos(g), sn = Math.sin(g);
+    const xien = (x, z, dai, t) => ({ c: [x + dai / 2 * cs - t / 2 * sn, z + dai / 2 * sn + t / 2 * cs], u: [-cs, -sn], hu: dai / 2, hn: t / 2 });      // tấm dài `dai`, dày t, dốc lên phải 30°, góc dưới đầu thấp ở (x, z); trục dài đảo chiều như Chenfeng khai
+    ok(Math.abs(C.chongXien(hop(0, 100, 0, 50), hop(80, 200, 0, 50)) - 20) < 1e-9 && C.chongXien(hop(0, 100, 0, 50), hop(100, 200, 0, 50)) <= 1e-9 && C.chongXien(hop(0, 100, 0, 50), hop(130, 200, 0, 50)) < 0, 'hai hình thẳng trục: lấn 20 / chạm / rời');
+    const N1 = xien(0, 400, 2000, 17.5), duoi = x => 400 + x * sn / cs;      // mặt dưới của tấm nghiêng đi qua (0, 400), cao độ tại x
+    ok(C.chongXien(N1, hop(600, 617.5, 0, duoi(600))) <= 0.001, 'vách cắt phẳng vừa chạm mặt dưới ở mép thấp: không lấn', C.chongXien(N1, hop(600, 617.5, 0, duoi(600))));
+    ok(C.chongXien(N1, hop(600, 617.5, 0, duoi(600) + 12)) > 5, 'vách cao hơn 12: lấn vào tấm nghiêng', C.chongXien(N1, hop(600, 617.5, 0, duoi(600) + 12)));
+    ok(C.chongXien(N1, hop(1200, 1217.5, 0, 300)) < 0 && C.chongXien(N1, hop(100, 800, 380, 397.5)) < 0, 'tấm nằm trong hộp bao của tấm nghiêng nhưng ở dưới nó: rời');
+    const N2 = xien(2000 * cs, 400 + 2000 * sn, 900, 17.5);
+    ok(Math.abs(C.chongXien(N1, N2)) < 1e-6 && C.chongXien(N1, xien(1900 * cs, 400 + 1900 * sn, 900, 17.5)) > 17, 'hai tấm nghiêng nối đầu: chạm; chồng 100 dọc tấm thì lấn hết bề dày'); }
+  eq(C.build(tu()), C.build(M.spec), 'dựng lại từ thông số đã chuẩn hoá ra đúng như cũ');
+
+  // 4. dốc xuống bên phải (đầu cao bên trái), có phào hai bên: phào thành tấm bù cắt xiên
+  const M2 = C.build(tu({ doc: { bat: 1, thap: 420, ben_cao: 'trai' }, phao: { trai: 60, phai: 300, tren: 0 } })), N2 = M2.parts.find(p => p.nghieng);
+  eq(M2.errors, [], 'đầu cao bên trái, phào 60 / 300: dựng không lỗi');
+  eq(soat(M2, 'trái'), [], 'đầu cao bên trái: mọi tấm đúng chỗ');
+  ok(N2.nghieng.rot[1] > 0 && N2.nghieng.pos[0] === 60 && N2.x0 === 60 && N2.x1 === 1700, 'dốc xuống bên phải: Rot dương, nóc dốc gọn giữa hai hồi (60 … 1700)', N2.nghieng);
+  const ph = M2.parts.find(p => p.ten === 'Phào phải');
+  eq(ph.dg, [[1700, 0], [2000, 0], [2000, 420], [1700, 552]], 'phào bên thấp: tấm bù hình thang tới đúng đường dốc');
+  ok(M2.warnings.length === 1 && /đợt \+800 cấn mái dốc/.test(M2.warnings[0]) && !M2.parts.some(p => p.loai === 'DOT' && p.khoang === 2 && p.z0 === 800) && M2.info.doc.bo_dot === 1, 'đợt cấn dốc: bỏ, có cảnh báo nêu khoang và cao độ', M2.warnings);
+
+  // 4b. tủ rộng (tách thùng): nóc dốc dài hơn khổ ván → mỗi thùng một tấm, nối trên hồi đôi; còn dài thì nối thêm trên vách
+  const M3 = C.build({ rong: 3000, cao: 2400, sau_thung: 550, doc: { bat: 1, thap: 0, ben_cao: 'phai' }, phao: { trai: 500, phai: 0, tren: 0 }, khoang: [1, 2, 2, 2].map(c => ({ rong: 'auto', canh: c, dot: [] })) });
+  const N3 = M3.parts.filter(p => p.nghieng);
+  eq(M3.errors, [], 'tủ 3000 × 2400 (nóc dốc liền dài 3187 > 2440): dựng không lỗi');
+  eq(soat(M3, '3000'), [], 'tủ 3000: mọi tấm đúng chỗ, nóc dốc nối kín');
+  const hd = M3.parts.filter(p => p.loai === 'HOI').map(p => p.x0).sort((a, b) => a - b);
+  ok(N3.length === 2 && Math.abs(N3[1].nghieng.pos[0] - hd[2]) < E && M3.info.doc.noc.length === 2 && M3.notes.some(x => /nóc dốc 2 tấm/.test(x)) && N3.every(p => /nối với tấm nóc dốc bên cạnh/.test(p.gia_cong)), 'hai tấm nóc dốc, nối đúng trên hồi đôi, có ghi', [N3.map(p => p.nghieng), hd]);
+  eq(C.toChenfeng(M3).json.ModelSpace.filter(b => b.Rot).length, 2, 'xuất sang Chenfeng: hai tấm mang Rot');
+  const M4 = C.build({ rong: 2000, cao: 2400, sau_thung: 550, thung: { rong_max: 2000 }, doc: { bat: 1, thap: 420, ben_cao: 'trai' }, phao: { trai: 0, phai: 0, tren: 0 }, khoang: [2, 2, 1].map(c => ({ rong: 'auto', canh: c, dot: [] })) });
+  eq(M4.errors, [], 'một thùng 2000 × 2400 dốc 44,7° (nóc dốc liền dài 2798): dựng không lỗi');
+  ok(M4.parts.filter(p => p.nghieng).length === 2 && M4.parts.filter(p => p.loai === 'HOI').length === 2, 'một thùng mà nóc dốc quá khổ ván: nối trên vách', M4.parts.filter(p => p.nghieng).map(p => p.nghieng));
+  eq(soat(M4, 'nối vách'), [], 'nối trên vách: mọi tấm đúng chỗ, không tấm nào quá khổ ván');
+  const M5 = C.build({ rong: 2000, cao: 2400, sau_thung: 550, doc: { bat: 1, thap: 420, ben_cao: 'trai' }, phao: { trai: 0, phai: 0, tren: 0 }, khoang: [{ rong: 'auto', canh: 0, dot: [] }] });
+  ok(M5.errors.some(e => /Nóc dốc .* > khổ ván/.test(e)), 'không có vách để nối: báo nóc dốc quá khổ ván', M5.errors);
+
+  // 5. ngăn kéo, suốt treo
+  const nk = (o, thap) => C.build(tu({ doc: { bat: 1, thap, ben_cao: 'phai' }, khoang: [{ rong: 'auto', canh: 1, ban_le: 'phai', dot: [] }, { rong: 'auto', canh: 2, dot: [] }, { rong: 'auto', canh: 2, dot: [500], o }] }));
+  const Mk = nk([{ tu: 0, kieu: 'nk_am', so: 2 }], 420);
+  eq(Mk.errors, [], 'ngăn kéo ở khoang cao, nằm dưới dốc: được');
+  eq(soat(Mk, 'ngăn kéo'), [], 'ngăn kéo: mọi tấm đúng chỗ');
+  ok(Mk.templates.filter(tp => tp.loai === 'NGAN_KEO').length === 2, 'hai hộp ngăn kéo giữ nguyên');
+  const Mx = C.build(tu({ khoang: [{ rong: 'auto', canh: 2, dot: [600], o: [{ tu: 0, kieu: 'nk_am', so: 2 }] }, { rong: 'auto', canh: 2, dot: [] }, { rong: 'auto', canh: 2, dot: [] }] }));
+  ok(Mx.errors.some(e => /Khoang 1: ngăn kéo cấn mái dốc/.test(e)), 'ngăn kéo ở khoang thấp cấn dốc: báo lỗi, nêu khoang', Mx.errors);
+  const Ms = nk([{ tu: 0, kieu: 'suot' }, { tu: 500, kieu: 'suot' }], 420);
+  ok(Ms.templates.filter(tp => tp.loai === 'SUOT').length === 1 && Ms.warnings.some(w => /Khoang 3: suốt treo/.test(w)), 'suốt treo dưới đợt giữ; suốt treo dưới nóc phẳng cũ (nay là dốc) bỏ, có báo', [Ms.templates.map(tp => tp.loai), Ms.warnings]);
+  eq(soat(Ms, 'suốt'), [], 'suốt treo: mọi tấm đúng chỗ');
+
+  // 6. cánh: cạnh bản lề phía thấp quá ngắn
+  const Mc = C.build(tu({ doc: { bat: 1, thap: 330, ben_cao: 'phai' }, chan: { cao: 0 } }));
+  ok(Mc.errors.length === 0 && Mc.info.doc && Mc.parts.find(p => p.loai === 'DAY').z0 === 0, 'chân 0, đầu thấp 330: dựng được, đáy sát sàn', Mc.errors);
+  eq(soat(Mc, 'chân 0'), [], 'chân 0: mọi tấm đúng chỗ');
+  const Mh = C.build(tu({ doc: { bat: 1, thap: 0, ben_cao: 'phai' }, phao: { trai: 500, phai: 0, tren: 0 }, chan: { cao: 0 } }));
+  eq(Mh.errors, [], 'đầu thấp nhọn hẳn (0) + phào bù 500 bên thấp: dựng được');
+  eq(Mh.parts.find(p => p.ten === 'Phào trái').dg, [[0, 0], [500, 0], [500, 325]], 'tấm bù nhọn: tam giác');
+  eq(soat(Mh, 'nhọn'), [], 'tủ nhọn: mọi tấm đúng chỗ');
+  // cánh nằm trên ngăn kéo trùm: cạnh bản lề phía thấp chỉ còn ~120 → khoang một cánh tự đổi bản lề sang cạnh cao; khoang hai cánh thì bỏ cánh phía thấp, có báo
+  const tren = (canh) => C.build({ rong: 1000, cao: 1500, sau_thung: 500, doc: { bat: 1, thap: 640, ben_cao: 'phai' }, phao: { trai: 0, phai: 0, tren: 0 },
+    khoang: [Object.assign({ rong: 'auto', canh, dot: [500], o: [{ tu: 0, kieu: 'nk_trum', so: 2 }] }, canh === 1 ? { ban_le: 'trai' } : {})] });
+  const M1 = tren(1), cH = M1.parts.find(p => p.loai === 'CANH');
+  eq(M1.errors, [], 'cánh trên ngăn kéo trùm, một cánh: dựng được');
+  ok(cH && cH.ban_le.ben === 'phai' && cH.open === 2 && cH.ten === 'Cánh phải' && M1.notes.some(x => /đã đổi bản lề sang cạnh cao/.test(x)), 'khoang một cánh, cạnh bản lề phía thấp quá ngắn: tự đổi bản lề sang cạnh cao, có ghi', [cH && cH.ban_le, cH && cH.dg, M1.notes.slice(-3)]);
+  eq(soat(M1, 'đổi bản lề'), [], 'đổi bản lề: mọi tấm đúng chỗ');
+  const M2c = tren(2), c2 = M2c.parts.filter(p => p.loai === 'CANH');
+  ok(M2c.errors.length === 0 && c2.length === 1 && c2[0].ban_le.ben === 'phai' && M2c.warnings.some(x => /Khoang 1: cánh phía thấp không đủ chỗ đặt bản lề/.test(x)) && M2c.info.doc.bo_canh === 1, 'khoang hai cánh: cánh phía thấp không treo được → bỏ, có cảnh báo', [M2c.errors, c2.map(p => p.ban_le), M2c.warnings]);
+
+  // 7. các lỗi phải báo
+  const loi = (them, re) => { const m = C.build(tu(them)); return m.errors.some(e => re.test(e)) ? '' : JSON.stringify(m.errors); };
+  eq(loi({ hau: { kieu: 'day' } }, /chỉ làm với hậu phủ/), '', 'hậu không phủ: báo lỗi');
+  eq(loi({ doc: { bat: 1, thap: 1250, ben_cao: 'phai' } }, /thấp hơn cao phủ bì/), '', 'đầu thấp gần bằng đầu cao: báo lỗi');
+  eq(loi({ rong: 600, cao: 2400, doc: { bat: 1, thap: 300, ben_cao: 'phai' }, khoang: [{ rong: 'auto', canh: 1, dot: [] }] }, /quá đứng/), '', 'dốc hơn 60°: báo lỗi');
+  eq(loi({ doc: { bat: 1, thap: 200, ben_cao: 'phai' } }, /đầu thấp của thùng chỉ còn cao/), '', 'đầu thấp quá thấp, không có phào bù: báo lỗi, gợi ý phào bù');
+  eq(loi({ khau: { trai: { rong: 200, sau: 200 }, phai: { rong: 0, sau: 0 }, giua: [], ho: 15 } }, /chưa làm cùng khấu cột/), '', 'có khấu cột: báo lỗi');
+  ok(C.phieu(C.build(tu())).muc.some(m => m.ma === 'doc') && !C.phieu(C.build({})).muc.some(m => m.ma === 'doc'), 'phiếu kiểm: mục "Mái dốc" chỉ có ở tủ gầm cầu thang');
+
+  // 7b. thư viện: nhóm Gầm cầu thang — mẫu nào cũng dựng không lỗi, không cảnh báo; bấm sang mẫu tủ áo thì hết dốc
+  const GCT = C.THU_VIEN.find(n => n.loai === 'gct');
+  ok(GCT && GCT.ds === C.MAU_GCT && GCT.ds.length >= 4 && GCT.ds.every(m => m.ma && m.ten && m.mo_ta && typeof m.ap === 'function'), 'thư viện có nhóm Gầm cầu thang', GCT && GCT.ds.length);
+  for (const m of GCT.ds) {
+    const sp = C.apMau(C.DEFAULT_SPEC, m.ma), Mm = C.build(sp);
+    eq([Mm.errors, Mm.warnings], [[], []], `mẫu ${m.ma}: dựng không lỗi, không cảnh báo`);
+    eq(soat(Mm, m.ma), [], `mẫu ${m.ma}: mọi tấm đúng chỗ`);
+    ok(sp.doc && sp.doc.ben_cao === (/-T$/.test(m.ma) ? 'trai' : 'phai') && sp.ten === m.ten && !sp.loai_sp, `mẫu ${m.ma}: đúng chiều dốc, mang tên mẫu`, sp.doc);
+    eq(C.maMauGCT(sp), m.ma, `mẫu ${m.ma}: nhận lại đúng mẫu đang dùng`);
+  }
+  const spG = C.apMau(Object.assign(JSON.parse(JSON.stringify(C.DEFAULT_SPEC)), { van: Object.assign({}, C.DEFAULT_SPEC.van, { t: 18 }) }), GCT.ds[0].ma);
+  ok(spG.van.t === 18, 'mẫu gầm cầu thang giữ Chuẩn xưởng đang dùng (dày ván 18)');
+  ok(C.apMau(spG, 'TA2-1000').doc === undefined && C.apMau(C.apMau(C.DEFAULT_SPEC, 'TAP2-500'), GCT.ds[0].ma).doc, 'từ gầm cầu thang bấm mẫu tủ áo: hết dốc; từ táp bấm sang gầm cầu thang: có dốc');
+  eq(C.maMauGCT(Object.assign({}, spG, { rong: spG.rong + 10 })), null, 'đổi rộng: không còn là mẫu đó');
+
+  // 8. quét nhiều cỡ: không ném lỗi; tủ nào dựng không lỗi thì mọi tấm phải đúng chỗ
+  let dem = 0, dung = 0; const xau = [];
+  for (const W of [900, 1400, 2000, 2600, 3200]) for (const H of [900, 1300, 1800, 2400]) for (const thap of [0, 300, 450, 700]) for (const ben of ['trai', 'phai']) for (const pb of [0, 80, 400]) for (const sk of [1, 2, 3, 4]) {
+    dem++;
+    const sp = { rong: W, cao: H, sau_thung: 550, doc: { bat: 1, thap, ben_cao: ben }, phao: ben === 'phai' ? { trai: pb, phai: 50, tren: 0 } : { trai: 50, phai: pb, tren: 0 },
+      khoang: Array.from({ length: sk }, (_, i) => ({ rong: 'auto', canh: i % 2 ? 2 : 1, dot: i % 2 ? [350, 700] : [500] })) };
+    let m; try { m = C.build(sp); } catch (e) { xau.push(`ném lỗi ${W}×${H} thấp ${thap} ${ben} phào ${pb} ${sk} khoang: ${e.message}`); continue; }
+    if (m.errors.length) continue;
+    dung++;
+    const x = soat(m, `${W}×${H} thấp ${thap} ${ben} phào ${pb} ${sk}k`); if (x.length) xau.push(x[0]);
+    try { C.toChenfeng(m); C.cutList(m); C.elevationSVG(m); C.hinh3D(m); } catch (e) { xau.push(`xuất ném lỗi ${W}×${H} ${thap} ${ben}: ${e.message}`); }
+  }
+  eq(xau.slice(0, 6), [], `quét ${dem} tủ gầm cầu thang (${dung} tủ dựng không lỗi): tấm nào cũng nằm đúng chỗ`);
+  ok(dung > dem / 3, 'quét: phần lớn cỡ hợp lý dựng được', [dung, dem]);
+});
+
+// Bản 1.49.1 (anh Thanh 27/12/2026 chọn làm tiếp trong bộ tủ khó: đợt "bắt vít qua hồi", "mép trước thấp, có nẹp chặn"): TỦ GIÀY ĐỢT NGHIÊNG.
+// Rot [a, 0, 0] của tấm nằm đo trên Chenfeng thật 27/12/2026 — xem chú thích trước normDotNghieng trong lõi.
+T('Tủ giày đợt nghiêng (bản 1.49.1)', () => {
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
+  const tu = (them) => Object.assign({ rong: 800, cao: 1200, sau_thung: 350, dot_nghieng: { bat: 1 },
+    khoang: [{ rong: 'auto', canh: 1, dot: [300, 500, 700, 900] }, { rong: 'auto', canh: 1, dot: [300, 500, 700, 900] }] }, them || {});
+  const E = 0.011, rad = Math.PI / 180;
+  // 1. chuẩn hoá
+  ok(!('dot_nghieng' in C.DEFAULT_SPEC), 'khoá dot_nghieng không nằm trong thông số mặc định');
+  eq(C.normalize(tu()).dot_nghieng, { bat: 1, goc: 15, nep: 30 }, 'mặc định: nghiêng 15°, nẹp chặn cao 30');
+  eq(C.normalize(tu({ dot_nghieng: { bat: 1, goc: 45, nep: -5 } })).dot_nghieng, { bat: 1, goc: 30, nep: 0 }, 'góc kẹp trong 0 … 30, nẹp không âm');
+  ok(!('dot_nghieng' in C.normalize(tu({ dot_nghieng: { bat: 0, goc: 15 } }))), 'tắt: bỏ khoá');
+  ok(!('dot_nghieng' in C.normalize(tu({ doc: { bat: 1, thap: 400, ben_cao: 'phai' } }))), 'tủ gầm cầu thang: không kèm đợt nghiêng');
+  ok(!('dot_nghieng' in C.normalize(Object.assign(C.apMau(C.DEFAULT_SPEC, C.MAU_BEP_TV[0].ma), { dot_nghieng: { bat: 1 } }))), 'tủ bếp: không có đợt nghiêng');
+  // 2. dựng tủ 800 × 1200 × 350, hai khoang bốn đợt
+  const M = C.build(tu()), s = M.spec, t = s.van.t, a = 15 * rad, sn = Math.sin(a), cs = Math.cos(a);
+  eq(M.errors, [], 'tủ giày 800: dựng không lỗi');
+  const dot = M.parts.filter(p => p.loai === 'DOT'), nep = M.parts.filter(p => p.loai === 'NEP'), hau = M.parts.find(p => p.loai === 'HAU'), canh = M.parts.filter(p => p.loai === 'CANH');
+  ok(dot.length === 8 && dot.every(p => p.nghieng && p.nghieng.truc === 'x' && p.ten === 'Đợt nghiêng'), 'tám đợt đều nằm nghiêng', dot.map(p => p.ten));
+  ok(nep.length === 8 && nep.every(p => p.nghieng && p.ten === 'Nẹp chặn giày'), 'mỗi đợt một nẹp chặn', nep.length);
+  ok(dot.every(p => p.khoan === C.KHONG_KHOAN && !p.fd && !p.bd) && nep.every(p => p.khoan === C.KHONG_KHOAN && !p.fd && !p.bd), 'đợt nghiêng và nẹp: không khoan cam (bắt vít)');
+  ok(dot.every(p => Math.abs(p.t - t) < 1e-9) && nep.every(p => Math.abs(p.t - t) < 1e-9), 'bề dày là dày ván, không phải hộp bao', dot[0].t);
+  eq(dot.filter(p => p.khoang === 0).map(p => p.z0), [300, 500, 700, 900], 'cao độ đợt = điểm thấp nhất của tấm đợt (mép trước, mặt dưới)');
+  const yHau = hau.y0, D = dot[0].nghieng.rong, py = dot[0].nghieng.pos[1];
+  ok(Number.isInteger(D) && D > 250, 'sâu tấm đợt cắt chẵn mm', D);
+  ok(dot.every(p => p.nghieng.rot[0] === 15 && p.nghieng.rot[1] === 0 && p.nghieng.rot[2] === 0 && p.nghieng.goc === 15), 'mép trước thấp: Rot = [+15, 0, 0]', dot[0].nghieng);
+  ok(nep.every(p => p.nghieng.rot[0] === 105 && p.nghieng.rong === t + 30), 'nẹp vuông góc với đợt: Rot = [105, 0, 0], rộng = dày ván + 30', nep[0].nghieng);
+  // hình thật trên mặt cắt (y, z): đợt là hình chữ nhật D × t quay quanh góc dưới trước
+  for (const p of [dot[0], dot[7]]) {
+    const [x, y, z] = p.nghieng.pos, W = p.nghieng.dai;
+    ok(Math.abs(x - p.x0) < E && Math.abs(W - (p.x1 - p.x0)) < E && Math.abs(z - p.z0) < E, 'gốc tấm đợt: góc trái, dưới, trước', p.nghieng.pos);
+    ok(Math.abs(p.y0 - (y - t * sn)) < E && Math.abs(p.y1 - (y + D * cs)) < E && Math.abs(p.z1 - (z + D * sn + t * cs)) < E, 'hộp bao của đợt đúng với tấm quay 15°', [p.y0, p.y1, p.z1]);
+    ok(p.dgy && p.dgy.length === 4 && p.dgy.every(v => v[0] >= -E && v[0] <= yHau + E), 'bốn đỉnh mặt cắt nằm giữa mặt cánh và hậu', p.dgy);
+  }
+  ok(dot.every(p => p.y1 <= yHau + E && p.y1 > yHau - 1.5), 'mép sau đợt sát hậu (hở dưới 1,5)', [dot[0].y1, yHau]);
+  ok(nep.every(p => Math.abs(p.y0) < E), 'mép trên nẹp vừa chạm mặt trước thùng, không lấn ra cánh', nep[0].y0);
+  ok(canh.every(c => c.y1 <= E), 'cánh nằm trước thùng');
+  // nẹp áp mặt vào cạnh trước đợt: chung gốc, mép dưới bằng mặt dưới đợt
+  for (let i = 0; i < 8; i++) {
+    const d = dot[i], n = nep.find(q => q.khoang === d.khoang && Math.abs(q.nghieng.pos[2] - d.nghieng.pos[2]) < E);
+    ok(n && n.nghieng.pos.every((v, j) => Math.abs(v - d.nghieng.pos[j]) < E), `đợt ${i}: nẹp chung gốc với đợt`);
+    if (i === 0) {
+      ok(Math.abs(n.z0 - (d.z0 - t * sn)) < E && Math.abs(n.z1 - (d.z0 + (t + 30) * cs)) < E && Math.abs(n.y1 - py) < E, 'hộp bao của nẹp đúng với tấm quay 105°', [n.y0, n.y1, n.z0, n.z1]);
+      // mặt cắt: hai hình chữ nhật xiên chỉ chạm nhau
+      const hinh = (q, goc) => { const b = goc * rad, u = [Math.cos(b), Math.sin(b)], nn = [-Math.sin(b), Math.cos(b)], P = q.nghieng.pos, r = q.nghieng.rong; return { c: [P[1] + u[0] * r / 2 + nn[0] * t / 2, P[2] + u[1] * r / 2 + nn[1] * t / 2], u, hu: r / 2, hn: t / 2 }; };
+      ok(Math.abs(C.chongXien(hinh(d, 15), hinh(n, 105))) < 0.01, 'nẹp và đợt: áp sát, không lấn', C.chongXien(hinh(d, 15), hinh(n, 105)));
+      const d2 = dot[1], n2 = nep.find(q => q.khoang === 0 && Math.abs(q.nghieng.pos[2] - 500) < E);
+      ok(C.chongXien(hinh(d, 15), hinh(d2, 15)) < -50 && C.chongXien(hinh(d, 15), hinh(n2, 105)) < -50, 'hai đợt liền nhau song song, cách nhau');
+    }
+  }
+  // 3. bản lề né vùng nẹp + đầu đợt
+  for (const c of canh) {
+    ok(c.ban_le && c.ban_le.so >= 2, 'cánh có bản lề');
+    const xau = [];
+    for (const v of c.ban_le.z) for (const d of dot.filter(q => q.khoang === c.khoang)) { const z = c.z0 + v; if (d.tranh_z && z > d.tranh_z[0] - 7 && z < d.tranh_z[1] + 7) xau.push([z, d.tranh_z]); }
+    eq(xau, [], `cánh khoang ${c.khoang}: bản lề không trùng nẹp chặn`);
+  }
+  ok(dot.every(p => p.tranh_z && p.tranh_z[0] < p.z0 && p.tranh_z[1] >= p.z0 + (t + 30) * cs - E && p.tranh_z[1] < p.z1), 'vùng né bản lề: từ đáy nẹp tới đỉnh nẹp, không lấy cả hộp bao đợt', dot[0].tranh_z);
+  // 4. xuất sang Chenfeng
+  const cf = C.toChenfeng(M).json.ModelSpace, bD = cf.filter(b => b.Name === 'Đợt nghiêng'), bN = cf.filter(b => b.Name === 'Nẹp chặn giày');
+  ok(cf.filter(b => b.Rot).length === 16 && bD.length === 8 && bN.length === 8, 'chỉ đợt nghiêng và nẹp mang Rot', cf.filter(b => b.Rot).length);
+  ok(bD.every(b => b.BrType === 0 && b.PositionType === 1 && b.Thickness === t && b.Rot[0] === 15 && b.EachEdgeDrills.every(x => x === C.KHONG_KHOAN) && !b.FrontDrill && !b.BackDrill), 'đợt nghiêng: tấm nằm, Rot [15, 0, 0], không khoan');
+  { const b = bD[0], xs = b.ContourCurve.map(v => v.pt[0]), ys = b.ContourCurve.map(v => v.pt[1]);
+    eq([Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)], [D, dot[0].nghieng.dai], 'đường bao đợt: sâu × rộng khoang (cỡ thật)');
+    eq(b.Pos, dot[0].nghieng.pos, 'Pos = gốc quay'); }
+  { const b = bN[0], xs = b.ContourCurve.map(v => v.pt[0]);
+    ok(b.Rot[0] === 105 && b.Thickness === t && Math.abs(Math.max(...xs) - Math.min(...xs) - (t + 30)) < E, 'nẹp: Rot [105, 0, 0], rộng 47,5'); }
+  // 5. bảng kê
+  const rows = C.cutList(M).rows, dsD = rows.filter(r => r.ten === 'Đợt nghiêng'), dsN = rows.filter(r => r.ten === 'Nẹp chặn giày'), rD = dsD[0], rN = dsN[0], tong = ds => ds.reduce((n, r) => n + r.sl, 0);
+  ok(rD && tong(dsD) === 8 && rD.rong === Math.min(D, dot[0].nghieng.dai) && rD.dai === Math.max(D, dot[0].nghieng.dai) && rD.day === t && dsD.every(r => /bắt vít qua hồi/.test(r.ghi_chu) && /15°/.test(r.ghi_chu) && r.khoan === 'không khoan'), 'bảng kê: 8 đợt nghiêng cỡ thật, ghi bắt vít qua hồi', rD);
+  ok(rN && tong(dsN) === 8 && dsN.every(r => r.rong === t + 30 && /bắt vít/.test(r.ghi_chu) && r.khoan === 'không khoan'), 'bảng kê: 8 nẹp chặn rộng 47,5', rN);
+  ok(M.notes.some(x => /đợt nghiêng 15°/.test(x) && /bắt vít/.test(x)), 'có ghi chú về đợt nghiêng', M.notes);
+  // 6. hình vẽ, 3D, lệnh gốc, module
+  { let loi = ''; try { const sv = C.elevationSVG(M), h3 = C.hinh3D(M); if (!/<svg/.test(sv) || !/<svg/.test(h3)) loi = 'không ra hình'; } catch (e) { loi = e.message; } eq(loi, '', 'hình đứng và 3D vẽ được'); }
+  ok(C.keHoachGoc(tu()).loi.some(x => /đợt nghiêng/.test(x)), 'lệnh gốc không vẽ được → nhập tấm');
+  { const h = C.heSo ? C.heSo(tu()) : null; if (h) ok(['L', 'W', 'H'].every(x => h.bien[x] === null && h.ly_do[x] === 'khong_deu'), 'module: Rộng / Sâu / Cao chỉ để xem', h.ly_do); }
+  ok(C.kiemLienKet(M.parts).length === 0, 'không tấm nào bị báo lơ lửng', C.kiemLienKet(M.parts));
+  // 7. khoang có ngăn kéo / suốt treo thì đợt vẫn phẳng
+  { const m = C.build(tu({ khoang: [{ rong: 'auto', canh: 1, dot: [300, 500] }, { rong: 'auto', canh: 1, dot: [600], o: [{ tu: 600, kieu: 'suot' }] }] }));
+    eq(m.errors, [], 'tủ nửa giày nửa treo: dựng không lỗi');
+    const d = m.parts.filter(p => p.loai === 'DOT');
+    ok(d.filter(p => p.khoang === 0).every(p => p.nghieng) && d.filter(p => p.khoang === 1).every(p => !p.nghieng && p.khoan !== C.KHONG_KHOAN), 'khoang có suốt treo: đợt phẳng, khoan cam như thường');
+    ok(m.notes.some(x => /Khoang 2/.test(x) && /đợt để phẳng/.test(x)), 'có ghi chú khoang nào để phẳng', m.notes); }
+  // 8. góc 0 = đợt phẳng như tủ thường
+  { const m0 = C.build(tu({ dot_nghieng: { bat: 1, goc: 0 } })), tr = tu(); delete tr.dot_nghieng; const m1 = C.build(tr);
+    ok(m0.parts.every(p => !p.nghieng) && m0.parts.length === m1.parts.length && m0.parts.every((p, i) => p.khoan === m1.parts[i].khoan && p.ten === m1.parts[i].ten), 'góc 0: không tấm nào nghiêng, không nẹp, khoan như tủ thường'); }
+  // 9. báo lỗi
+  ok(C.build(tu({ khoang: [{ rong: 'auto', canh: 1, dot: [300, 380] }, { rong: 'auto', canh: 1, dot: [] }] })).errors.some(x => /quá sát/.test(x)), 'hai đợt nghiêng cách 80: báo quá sát');
+  ok(C.build(tu({ khoang: [{ rong: 'auto', canh: 1, dot: [1060] }, { rong: 'auto', canh: 1, dot: [] }] })).errors.some(x => /đợt nghiêng/.test(x) && /1060/.test(x)), 'đợt nghiêng đầu sau chạm nóc: báo lỗi');
+  ok(C.build(tu({ sau_thung: 150 })).errors.some(x => /nông/.test(x)), 'thùng quá nông cho đợt nghiêng: báo lỗi');
+  // 9b. hai đợt nghiêng hai bên một vách ở gần cùng cao độ: vít bắt qua vách của đợt này bị đầu đợt kia che → nhắc so le
+  { const vit = m => m.warnings.filter(x => /hai bên vách/.test(x) && /so le/.test(x)), hai = (a, b) => C.build(tu({ khoang: [{ rong: 'auto', canh: 1, dot: a }, { rong: 'auto', canh: 1, dot: b }] }));
+    ok(vit(M).length === 1 && /Khoang 1 và 2/.test(vit(M)[0]) && /\+300/.test(vit(M)[0]), 'hai khoang cùng cao độ đợt: nhắc một dòng, nêu khoang và cao độ', M.warnings);
+    eq(vit(hai([300, 500], [310, 700])).length, 1, 'lệch 10: vẫn nhắc');
+    eq(vit(hai([300, 500], [320, 700])), [], 'so le 20 (15°): vít đi được, không nhắc');
+    eq(vit(hai([300, 500], [])), [], 'khoang bên kia không có đợt: không nhắc');
+    eq(vit(C.build(tu({ dot_nghieng: { bat: 1, goc: 0 } }))), [], 'đợt phẳng khoan cam: không nhắc');
+    for (const m of C.MAU_GIAY) eq(C.build(C.apMau(C.DEFAULT_SPEC, m.ma)).warnings, [], `mẫu ${m.ma}: đợt hai bên vách đã so le, không cảnh báo`); }
+  // 10. thư viện
+  ok(C.THU_VIEN.some(x => x.loai === 'giay' && x.ds === C.MAU_GIAY) && C.MAU_GIAY.length >= 2, 'thư viện có nhóm tủ giày');
+  for (const m of C.MAU_GIAY) {
+    const sp = C.apMau(C.DEFAULT_SPEC, m.ma), mm = C.build(sp);
+    eq(mm.errors, [], `mẫu ${m.ma}: dựng không lỗi`);
+    ok(sp.dot_nghieng && mm.parts.some(p => p.nghieng) && !sp.doc, `mẫu ${m.ma}: có đợt nghiêng`);
+    eq(C.maMauGiay(sp), m.ma, `mẫu ${m.ma}: nhận lại đúng mã`);
+    { const x = C.apMau(sp, C.MAU_TU[0].ma); ok(!x.dot_nghieng, `mẫu ${m.ma} → tủ áo: hết đợt nghiêng`); }
+    { const x = C.apMau(sp, C.MAU_GCT[0].ma); ok(!x.dot_nghieng && x.doc, `mẫu ${m.ma} → gầm cầu thang: hết đợt nghiêng`); }
+  }
+  ok(C.maMauGiay(Object.assign(C.apMau(C.DEFAULT_SPEC, C.MAU_GIAY[0].ma), { rong: 915 })) === null, 'đổi rộng: không còn là mẫu');
+  { const x = C.apMau(C.apMau(C.DEFAULT_SPEC, C.MAU_GCT[0].ma), C.MAU_GIAY[0].ma); ok(!x.doc && x.dot_nghieng, 'gầm cầu thang → tủ giày: hết dốc'); }
+  // 11. quét: nhiều cỡ, nhiều góc — tấm nghiêng luôn nằm gọn trong thùng, xuất không ném lỗi
+  let dem = 0, dung = 0; const xau = [];
+  for (const W of [600, 800, 1000, 1200]) for (const H of [900, 1200, 2000]) for (const S of [300, 350, 400]) for (const goc of [10, 15, 20, 30]) for (const nepC of [0, 30, 50]) {
+    dem++;
+    const n = H < 1000 ? 2 : H < 1500 ? 4 : 7, ds = Array.from({ length: n }, (_, i) => 260 + i * 220);
+    const sp = tu({ rong: W, cao: H, sau_thung: S, dot_nghieng: { bat: 1, goc, nep: nepC }, than: { cao_duoi: 0 }, khoang: [{ rong: 'auto', canh: W > 700 ? 2 : 1, dot: ds }] });
+    let m; try { m = C.build(sp); } catch (e) { xau.push(`ném lỗi ${W}×${H}×${S} ${goc}° nẹp ${nepC}: ${e.message}`); continue; }
+    if (m.errors.length) continue;
+    dung++;
+    const hh = m.parts.find(p => p.loai === 'HAU'), ng = m.parts.filter(p => p.nghieng);
+    if (ng.length !== ds.length * (nepC > 0 ? 2 : 1)) xau.push(`${W}×${H}×${S} ${goc}° nẹp ${nepC}: ${ng.length} tấm nghiêng`);
+    for (const p of ng) if (p.y0 < -E || p.y1 > hh.y0 + E || p.dgy.some(v => v[0] < p.y0 - E || v[0] > p.y1 + E || v[1] < p.z0 - E || v[1] > p.z1 + E)) { xau.push(`${W}×${H}×${S} ${goc}° nẹp ${nepC}: ${p.ten} ra ngoài thùng ${[p.y0, p.y1, hh.y0]}`); break; }
+    try { C.toChenfeng(m); C.cutList(m); C.elevationSVG(m); C.hinh3D(m); } catch (e) { xau.push(`xuất ném lỗi ${W}×${H}×${S} ${goc}°: ${e.message}`); }
+  }
+  eq(xau.slice(0, 6), [], `quét ${dem} tủ giày (${dung} tủ dựng không lỗi): tấm nghiêng nằm gọn trong thùng`);
+  ok(dung > dem / 2, 'quét: phần lớn cỡ hợp lý dựng được', [dung, dem]);
+});
+T('Kệ bo cong đầu tủ (bản 1.49.2)', () => {
+  const k = require.resolve('../src/mncf-core.js'), cu = require.cache[k]; delete require.cache[k]; const C = require(k); require.cache[k] = cu;
+  const tu = (them) => Object.assign({ rong: 1450, cao: 2400, sau_thung: 580, than: { cao_duoi: 0 }, bo_cong: { bat: 1 }, khoang: [{ rong: 'auto', canh: 2, dot: [1900], o: [] }] }, them || {});
+  const E = 0.011, B8 = Math.tan(Math.PI / 8);
+  // 1. chuẩn hoá
+  ok(!('bo_cong' in C.DEFAULT_SPEC), 'khoá bo_cong không nằm trong thông số mặc định');
+  const s0 = C.normalize(tu());
+  eq(s0.bo_cong, { bat: 1, ben: 'trai', rong: 350, r: 150, chan: 'cong' }, 'mặc định theo bài của Chenfeng: kệ bên trái rộng 350, bo R150, chân cong');
+  eq([s0.phao.trai, s0.phao.phai], [350, 50], 'kệ chiếm chỗ phào bên đó, bên kia giữ nguyên');
+  eq(C.normalize(tu({ bo_cong: { bat: 1, ben: 'phai', rong: 900, r: 5, chan: 'lui', dot: [900, '500', -3, 900] } })).bo_cong, { bat: 1, ben: 'phai', rong: 600, r: 30, chan: 'lui', dot: [500, 900] }, 'rộng kẹp 200 … 600, bán kính từ 30, cao độ đợt xếp lại');
+  ok(!('bo_cong' in C.normalize(tu({ bo_cong: { bat: 0 } }))), 'tắt: bỏ khoá');
+  ok(!('bo_cong' in C.normalize(tu({ doc: { bat: 1, thap: 400, ben_cao: 'phai' } }))), 'tủ gầm cầu thang: không kèm kệ bo cong');
+  ok(!('bo_cong' in C.normalize(Object.assign(C.apMau(C.DEFAULT_SPEC, C.MAU_BEP_TV[0].ma), { bo_cong: { bat: 1 } }))), 'tủ bếp: không có kệ bo cong');
+  // 2. dựng tủ 1450 × 2400 một thân, kệ trái
+  const M = C.build(tu()), s = M.spec, t = s.van.t, tc = s.van.t_canh, D = M.parts.filter(p => p.loai === 'HOI')[0].y1, yF = -tc, yB = D - t;      // D = lưng hồi (hậu phủ: sâu thùng trừ dày hậu)
+  ok(near(D, 580 - s.hau.t), 'hậu phủ: lưng hồi nằm trước lưng tủ một dày hậu', D);
+  eq(M.errors, [], 'tủ có kệ bo cong: dựng không lỗi');
+  const ke = M.parts.filter(p => p.ke_bc), nam = ke.filter(p => p.loai === 'DOT'), hau = ke.find(p => p.loai === 'HAU'), chan = ke.find(p => p.loai === 'CHAN');
+  ok(!M.parts.some(p => p.ten === 'Phào trái') && !M.parts.some(p => p.loai === 'PHU' && p.x1 <= 350 + E), 'kệ thay phào trái và thanh phụ trợ');
+  ok(M.parts.some(p => p.ten === 'Phào phải'), 'phào phải vẫn còn');
+  const hoi = M.parts.filter(p => p.loai === 'HOI').sort((a, b) => a.x0 - b.x0)[0];
+  ok(near(hoi.x0, 350) && near(hoi.z0, 0), 'hồi trái của thùng đứng ngay sau kệ, xuống sàn', [hoi.x0, hoi.z0]);
+  eq(nam.map(p => p.ten).sort(), ['Nóc kệ bo cong', 'Đáy kệ bo cong'].concat(Array(6).fill('Đợt kệ bo cong')).sort(), 'đáy, nóc và sáu đợt: chia 6 ô thì một đợt trùng cao độ bản lề giữa của cánh nên chia 7 ô');
+  ok(nam.every(p => p.type === 0 && near(p.x0, 0) && near(p.x1, 350) && near(p.y0, yF) && near(p.y1, yB) && near(p.z1 - p.z0, t)), 'tấm nằm của kệ: từ mặt cánh tới hậu kệ, rộng hết kệ', nam.map(p => [p.x0, p.x1, p.y0, p.y1]));
+  ok(nam.every(p => p.bo_goc && p.bo_goc.r === 150 && p.bo_goc.ben === 'trai' && p.khoan === s.khoan.thung && /bo cong góc trước trái R150/.test(p.gia_cong)), 'bo góc trước phía ngoài R150, vẫn khoan cam vào hồi và hậu kệ');
+  const day = nam.find(p => p.ten === 'Đáy kệ bo cong'), noc = nam.find(p => p.ten === 'Nóc kệ bo cong'), dots = nam.filter(p => p.ten === 'Đợt kệ bo cong').sort((a, b) => a.z0 - b.z0);
+  ok(near(day.z0, 100) && near(noc.z1, 2350), 'đáy kệ ngang đáy thùng, nóc kệ ngang nóc thùng', [day.z0, noc.z1]);
+  { const o = dots.map((p, i) => Math.round((i ? p.z0 - dots[i - 1].z1 : p.z0 - day.z1))).concat(Math.round(noc.z0 - dots[dots.length - 1].z1)); ok(o.length === 7 && Math.max(...o) - Math.min(...o) <= 1.01 && o[0] > 290 && o[0] < 320, 'bảy ô cao đều nhau', o);
+    ok(M.notes.some(x => /chia 7 ô thay vì 6/.test(x)) && M.info.bo_cong.doi_o && !M.info.bo_cong.doi, 'ghi chú nói rõ vì sao chia 7 ô; không đợt nào bị dời lẻ', M.notes.filter(x => /kệ/i.test(x))); }
+  ok(hau && hau.type === 2 && hau.van_thung && near(hau.x0, 0) && near(hau.x1, 350) && near(hau.y0, yB) && near(hau.y1, D) && near(hau.z0, 100) && near(hau.z1, 2350) && hau.ten === 'Hậu kệ bo cong', 'hậu kệ: ván thùng dày, đứng sau các tấm nằm, bằng lưng hồi', hau);
+  // 3. đường bao gửi sang Chenfeng: tấm nằm u = y − y0, v = x1 − x; góc bo trước trái là (u 0, v 350)
+  const cf = C.toChenfeng(M).json.ModelSpace, bDay = cf.find(b => b.Name === 'Đáy kệ bo cong'), cc = bDay.ContourCurve;
+  ok(bDay.BrType === 0 && near(bDay.Thickness, t) && near(bDay.Pos[0], 0) && near(bDay.Pos[1], yF) && near(bDay.Pos[2], 100), 'đáy kệ: tấm nằm, gốc ở góc nhỏ nhất', bDay.Pos);
+  { const W = yB - yF, cung = cc.filter(q => Math.abs(q.bul) > 1e-6);
+    ok(cc.length === 5 && cung.length === 1 && Math.abs(cung[0].bul - B8) < 1e-5, 'đường bao năm đỉnh, một cung 90° ngược chiều kim đồng hồ', cc);
+    const i = cc.indexOf(cung[0]), a = cc[i].pt, b = cc[(i + 1) % 5].pt;
+    ok(near(a[0], 150) && near(a[1], 350) && near(b[0], 0) && near(b[1], 200), 'cung đi từ (150, 350) tới (0, 200): góc trước ngoài', [a, b]);
+    ok(cc.every(q => q.pt[0] >= -E && q.pt[0] <= W + E && q.pt[1] >= -E && q.pt[1] <= 350 + E), 'mọi đỉnh nằm trong hộp tấm');
+    let dt = 0; for (let j = 0; j < 5; j++) { const p = cc[j].pt, q = cc[(j + 1) % 5].pt; dt += p[0] * q[1] - q[0] * p[1]; } ok(dt > 0, 'đỉnh đi ngược chiều kim đồng hồ như tấm chữ nhật', dt); }
+  // 4. chân cong: dải theo mép đáy lùi vào, phôi thẳng = dài trải + dư
+  ok(chan && chan.ten === 'Chân cong' && chan.type === 0 && chan.khoan === C.KHONG_KHOAN && near(chan.z0, 0) && near(chan.z1, 100), 'chân cong: một dải cao bằng chân, không khoan', chan && [chan.ten, chan.z0, chan.z1]);
+  { const c = tc + s.chan.lui, Ro = 150 - c, tp = tc, dai = (D + tc - 150) + (350 - 150) + Math.PI / 2 * (Ro - tp / 2);
+    ok(near(chan.x0, c) && near(chan.x1, 350) && near(chan.y0, yF + c) && near(chan.y1, D), 'dải chân lùi vào bằng xà chân của thùng, chạy tới lưng hồi', [chan.x0, chan.x1, chan.y0, chan.y1]);
+    eq(chan.phoi, { dai: Math.ceil(dai) + 20, rong: 100, day: tp }, 'phôi thẳng: dài trải theo tim dải, cộng 20 để cắt lại');
+    const r = C.cutList(M).rows.find(x => x.ten === 'Chân cong');
+    ok(r && r.dai === chan.phoi.dai && r.rong === 100 && r.day === tp && /uốn/.test(r.ghi_chu) && r.khoan === 'không khoan', 'bảng kê ghi phôi thẳng và việc uốn', r);
+    const bC = cf.find(b => b.Name === 'Chân cong'), cu = bC.ContourCurve.filter(q => Math.abs(q.bul) > 1e-6);
+    ok(bC.BrType === 0 && near(bC.Thickness, 100) && bC.ContourCurve.length === 8 && cu.length === 2 && near(cu[0].bul + cu[1].bul, 0, 1e-5), 'sang Chenfeng: dải kín tám đỉnh, cung ngoài và cung trong ngược dấu', bC.ContourCurve);
+    let dt = 0; const cc2 = bC.ContourCurve; for (let j = 0; j < 8; j++) { const p = cc2[j].pt, q = cc2[(j + 1) % 8].pt; dt += p[0] * q[1] - q[0] * p[1]; } ok(dt > 0, 'dải chân: đỉnh đi ngược chiều kim đồng hồ', dt);
+    ok(M.notes.some(x => /Chân cong/.test(x) && x.indexOf(String(chan.phoi.dai)) >= 0 && /tách đơn/.test(x)), 'ghi chú nhắc điền kích thước tách đơn trong Chenfeng', M.notes); }
+  ok(M.notes.some(x => /Kệ bo cong/.test(x) && /R150/.test(x)), 'ghi chú tóm tắt kệ bo cong', M.notes);
+  eq(M.info.bo_cong && [M.info.bo_cong.ben, M.info.bo_cong.rong, M.info.bo_cong.r, M.info.bo_cong.chan, M.info.bo_cong.dot.length], ['trai', 350, 150, 'cong', 6], 'thông tin kệ trong M.info');
+  // 5. bảng kê, hình, kiểm liên kết, lệnh gốc, module
+  { const rows = C.cutList(M).rows, rn2 = rows.filter(r => /kệ bo cong/.test(r.ten) && r.nhom === 'Thùng');
+    ok(rn2.reduce((n, r) => n + r.sl, 0) === 9 && rn2.filter(r => r.ten !== 'Hậu kệ bo cong').every(r => /bo cong góc trước trái R150/.test(r.ghi_chu)), 'bảng kê: tám tấm nằm bo cong và hậu kệ nằm trong nhóm Thùng', rn2.map(r => [r.ten, r.sl])); }
+  { let loi = ''; try { const sv = C.elevationSVG(M), h3 = C.hinh3D(M); if (!/<svg/.test(sv) || !/<svg/.test(h3)) loi = 'không ra hình'; if (/data-dot="undefined/.test(sv)) loi = 'đợt kệ mang vùng kéo của đợt khoang'; } catch (e) { loi = e.message; } eq(loi, '', 'hình đứng và 3D vẽ được, đợt kệ không mang vùng kéo'); }
+  eq(C.kiemLienKet(M.parts), [], 'đợt kệ tì vào hồi và hậu kệ: không báo thiếu chỗ đỡ');
+  ok(C.keHoachGoc(tu()).loi.some(x => /bo cong/.test(x)), 'lệnh gốc không vẽ được → nhập tấm');
+  { const h = C.heSo ? C.heSo(tu()) : null; if (h) ok(['L', 'W', 'H'].every(x => h.bien[x] === null && h.ly_do[x] === 'khong_deu'), 'module: Rộng / Sâu / Cao chỉ để xem', h.ly_do); }
+  // 6. kệ bên phải: soi gương
+  { const m = C.build(tu({ bo_cong: { bat: 1, ben: 'phai' } })), kp = m.parts.filter(p => p.ke_bc), d = kp.find(p => p.ten === 'Đáy kệ bo cong'), c = kp.find(p => p.loai === 'CHAN');
+    eq(m.errors, [], 'kệ phải: dựng không lỗi');
+    ok(near(d.x0, 1100) && near(d.x1, 1450) && d.bo_goc.ben === 'phai' && !m.parts.some(p => p.ten === 'Phào phải') && m.parts.some(p => p.ten === 'Phào trái'), 'kệ nằm bên phải, thay phào phải', [d.x0, d.x1]);
+    const cc = C.toChenfeng(m).json.ModelSpace.find(b => b.Name === 'Đáy kệ bo cong').ContourCurve, cung = cc.filter(q => Math.abs(q.bul) > 1e-6), i = cc.indexOf(cung[0]);
+    ok(cung.length === 1 && Math.abs(cung[0].bul - B8) < 1e-5 && near(cc[i].pt[0], 0) && near(cc[i].pt[1], 150) && near(cc[(i + 1) % 5].pt[0], 150) && near(cc[(i + 1) % 5].pt[1], 0), 'góc bo trước phải là (u 0, v 0)', cc);
+    ok(near(c.x0, 1100) && near(c.x1, 1450 - tc - m.spec.chan.lui) && c.phoi.dai === chan.phoi.dai, 'chân cong soi gương, phôi dài như bên trái', [c.x0, c.x1, c.phoi]);
+    eq(C.kiemLienKet(m.parts), [], 'kệ phải: không tấm lơ lửng'); }
+  // 7. chân thẳng lùi (không phải uốn): hai tấm thẳng nằm khuất dưới đáy bo
+  { const m = C.build(tu({ bo_cong: { bat: 1, chan: 'lui' } })), cs = m.parts.filter(p => p.ke_bc && p.loai === 'CHAN').sort((a, b) => a.type - b.type);
+    eq(m.errors, [], 'chân thẳng lùi: dựng không lỗi');
+    ok(cs.length === 2 && cs[0].type === 1 && cs[1].type === 2 && cs.every(p => !p.phoi && near(p.z1, 100)), 'một tấm dọc hông, một tấm mặt trước', cs.map(p => [p.ten, p.type]));
+    const c = tc + m.spec.chan.lui, goc = [cs[1].x0, cs[1].y0];
+    ok(Math.hypot(150 - goc[0], (yF + 150) - goc[1]) <= 150 - 1, 'góc ngoài của chân nằm trong đường bo của đáy (không lòi ra)', goc);
+    ok(near(cs[1].y0, yF + c) && near(cs[1].x1, 350) && near(cs[0].y1, D) && near(cs[0].x0, cs[1].x0), 'tấm trước ngang hàng xà chân thùng, tấm hông chạy tới lưng hồi');
+    eq(C.kiemLienKet(m.parts), [], 'chân thẳng lùi: không tấm lơ lửng'); }
+  // 8. tủ hai thân: mỗi thân một kệ; không chân: không có tấm chân
+  { const m = C.build(tu({ cao: 2800, than: { cao_duoi: 2200 } })), kp = m.parts.filter(p => p.ke_bc);
+    eq(m.errors, [], 'hai thân: dựng không lỗi');
+    ok(kp.filter(p => p.loai === 'HAU').length === 2 && kp.filter(p => p.ten === 'Đáy kệ bo cong').length === 2 && kp.filter(p => p.ten === 'Nóc kệ bo cong').length === 2 && kp.filter(p => p.loai === 'CHAN').length === 1, 'mỗi thân một hậu, một đáy, một nóc; chân chỉ ở thân dưới', kp.map(p => p.ten));
+    eq(C.kiemLienKet(m.parts), [], 'hai thân: không tấm lơ lửng');
+    const m0 = C.build(tu({ chan: { cao: 0 } })); eq([m0.errors, m0.parts.filter(p => p.ke_bc && p.loai === 'CHAN').length], [[], 0], 'tủ không chân: kệ không có tấm chân'); }
+  // 9. đợt tự gõ; bán kính quá lớn là lỗi; bán kính nhỏ thì chân cong đổi sang chân thẳng
+  { const m = C.build(tu({ bo_cong: { bat: 1, dot: [600, 1200, 2345] } })), z = m.parts.filter(p => p.ten === 'Đợt kệ bo cong').map(p => p.z0);
+    eq([m.errors, z], [[], [600, 1200]], 'đợt kệ theo cao độ gõ; đợt chạm nóc bị bỏ'); ok(m.warnings.some(x => /2345/.test(x) && /kệ bo cong/i.test(x)), 'có báo đợt bị bỏ', m.warnings); }
+  ok(C.build(tu({ bo_cong: { bat: 1, rong: 200, r: 190 } })).errors.some(x => /bán kính/.test(x)), 'bán kính sát bề rộng kệ: báo lỗi');
+  { const m = C.build(tu({ bo_cong: { bat: 1, r: 80 } })); eq(m.errors, [], 'R80: vẫn dựng được'); ok(m.parts.filter(p => p.ke_bc && p.loai === 'CHAN').length === 2 && m.warnings.some(x => /chân cong/i.test(x) && /chân thẳng/.test(x)), 'R80 không uốn nổi chân: tự đổi chân thẳng lùi và báo', m.warnings); }
+  // 10. thư viện
+  ok(C.THU_VIEN.some(x => x.loai === 'bocong' && x.ds === C.MAU_BC) && C.MAU_BC.length === 4, 'thư viện có nhóm Tủ có kệ bo cong, bốn mẫu', C.MAU_BC && C.MAU_BC.map(m => m.ma));
+  for (const m of C.MAU_BC) { const sp = C.apMau(C.DEFAULT_SPEC, m.ma), mm = C.build(sp); eq([mm.errors, C.maMauBC(sp)], [[], m.ma], `mẫu ${m.ma}: dựng không lỗi, nhận lại đúng mã`); eq(C.kiemLienKet(mm.parts), [], `mẫu ${m.ma}: không tấm lơ lửng`); }
+  { const sp = C.apMau(C.DEFAULT_SPEC, C.MAU_BC[0].ma), ve = C.apMau(sp, 'TA2-1000');
+    ok(!ve.bo_cong && ve.phao.trai === C.DEFAULT_SPEC.phao.trai && ve.phao.phai === C.DEFAULT_SPEC.phao.phai, 'bấm sang mẫu tủ áo: hết kệ bo cong, phào về mặc định', ve.phao);
+    const g = C.apMau(sp, C.MAU_GIAY[0].ma), d = C.apMau(sp, C.MAU_GCT[0].ma); ok(!g.bo_cong && !d.bo_cong, 'bấm sang tủ giày / gầm cầu thang: hết kệ bo cong');
+    eq(C.maMauBC(C.normalize(Object.assign({}, sp, { rong: sp.rong + 10 }))), null, 'đổi cỡ thì không còn là mẫu'); }
+  // 11. quét cỡ
+  { const xau = []; let dem = 0;
+    for (const ben of ['trai', 'phai']) for (const rong of [200, 350, 600]) for (const r of [30, 100, 150, 180]) for (const sau of [350, 580]) for (const chan of [0, 100]) for (const kieu of ['cong', 'lui']) for (const hai of [0, 1]) {
+      const m = C.build(tu({ rong: 1100 + rong, cao: hai ? 2800 : 2400, sau_thung: sau, than: { cao_duoi: hai ? 2200 : 0 }, chan: { cao: chan }, bo_cong: { bat: 1, ben, rong, r, chan: kieu } })); dem++;
+      if (r > rong - 20) { if (!m.errors.length) xau.push(`thiếu lỗi bán kính ${rong} R${r}`); continue; }
+      if (m.errors.length) { xau.push(`${ben} ${rong} R${r} sâu ${sau}: ${m.errors[0]}`); continue; }
+      if (C.kiemLienKet(m.parts).length) xau.push(`lơ lửng ${ben} ${rong} R${r} sâu ${sau} chân ${chan} ${kieu}`);
+      for (let i = 0; i < m.parts.length; i++) for (let j = i + 1; j < m.parts.length; j++) if ((m.parts[i].ke_bc || m.parts[j].ke_bc) && C.overlap(m.parts[i], m.parts[j]) > 1) xau.push(`đè nhau ${m.parts[i].ten} / ${m.parts[j].ten} (${ben} ${rong} R${r})`);
+      try { C.toChenfeng(m); C.cutList(m); C.elevationSVG(m); C.hinh3D(m); } catch (e) { xau.push(`xuất ném lỗi ${ben} ${rong} R${r}: ${e.message}`); }
+    }
+    eq(xau.slice(0, 5), [], `quét ${dem} cỡ kệ bo cong: không lỗi lạ`); }
+});
+T('Rãnh đèn dưới nóc và đợt (bản 1.49.3)', () => {
+  const tu = (them) => Object.assign({ rong: 800, cao: 1500, phao: { trai: 0, phai: 0, tren: 0 }, khoang: [{ rong: 'auto', canh: 0, dot: [400, 750, 1100] }], den: { bat: 1 } }, them || {});
+  const ranh = p => (p.holes || []).filter(h => h.den), coDen = M => M.parts.filter(p => p.den);
+  // 1. chuẩn hoá
+  ok(!('den' in C.DEFAULT_SPEC), 'khoá den không nằm trong thông số mặc định');
+  eq(C.normalize(tu()).den, { bat: 1, cho: 'ca', cach: 25, rong: 12, sau: 8, dau: 'suot' }, 'mặc định: nóc và đợt, cách mép trước 25, rãnh 12 × 8, chạy suốt');
+  eq([C.DEN_CACH, C.DEN_RONG, C.DEN_SAU, C.DEN_DUNG], [25, 12, 8, 30], 'hằng số rãnh đèn');
+  eq(C.normalize(tu({ den: { bat: 1, cho: 'x', cach: 5, rong: 100, sau: 20, dau: 'dung' } })).den, { bat: 1, cho: 'ca', cach: 15, rong: 30, sau: 11.5, dau: 'dung' }, 'kẹp: cách mép ≥ 15, rộng 6 … 30, sâu chừa 6 thịt ván');
+  eq(C.normalize(tu({ den: { bat: 1, rong: 2, sau: 1 } })).den.rong, 6, 'rãnh hẹp nhất 6 (dao Ø6)');
+  ok(!('den' in C.normalize(tu({ den: { bat: 0 } }))) && !('den' in C.normalize(tu({ den: null }))), 'tắt: bỏ khoá');
+  ok(!('den' in C.normalize(Object.assign(C.apMau(C.DEFAULT_SPEC, C.MAU_BEP_TV[0].ma), { den: { bat: 1 } }))), 'tủ bếp: không dùng khoá này (tủ bếp có LED âm đáy riêng)');
+  // 2. tủ thấp 800 × 1500, một khoang ba đợt: nóc + ba đợt có rãnh ở mặt dưới
+  const M = C.build(tu()), t = M.spec.van.t, I = M.info.den;
+  eq(M.errors, [], 'dựng không lỗi');
+  const co = coDen(M);
+  eq(co.map(p => p.ten).sort(), ['Nóc', 'Đợt', 'Đợt', 'Đợt'].sort(), 'nóc và ba đợt có rãnh; đáy không');
+  ok(co.every(p => { const h = ranh(p); return h.length === 1 && h[0].kieu === 'ranh' && h[0].u === 25 && h[0].w === 12 && h[0].sau === 8 && h[0].z === 0 && h[0].v === 0 && Math.abs(h[0].h - (p.x1 - p.x0)) < 0.01; }), 'mỗi tấm một rãnh 12 × 8 ở mặt dưới (z 0), cách mép trước 25, chạy hết chiều dài tấm', co.map(ranh));
+  ok(co.every(p => p.den.so === 1 && p.den.cam === 4 && /soi rãnh đèn 12 × sâu 8 mặt dưới, cách mép trước 25, dài 765/.test(p.gia_cong)), 'ghi gia công trên từng tấm; mỗi tấm phải còn 4 chén cam', co.map(p => [p.den, p.gia_cong]));
+  eq([I.ranh, I.tam, I.dai, I.dung.length, I.bo.length, I.hai_mat.length], [4, 4, 3060, 0, 0, 0], 'thông tin: 4 rãnh, tổng dài 3060; tủ thấp nên cam của nóc ở mặt dưới — không tấm nào phải lật');
+  ok(M.notes.some(x => /^Rãnh đèn: 4 rãnh 12 × sâu 8 ở mặt dưới 4 tấm \(nóc và đợt\), cách mép trước 25, tổng dài 3,06 m/.test(x)), 'ghi chú tóm tắt', M.notes.filter(x => /đèn/.test(x)));
+  ok(M.phu_kien.some(x => /Thanh LED/.test(x.ten) && x.sl === 4 && /3,06 m/.test(x.ghi_chu)) && M.phu_kien.some(x => /Nguồn LED 12 V 40 W/.test(x.ten) && x.sl === 1), 'phụ kiện: 4 thanh LED, một nguồn 40 W (3,06 m × 10 W/m, dư 20 %)', M.phu_kien);
+  // dữ liệu nhập Chenfeng: Holes của tấm nằm — u = y − y0, v = x1 − x, Thickness = sâu, Pos z 0
+  const js = C.toChenfeng(M).json.ModelSpace, dj = js.filter(b => b.Name === 'Đợt');
+  ok(dj.length === 3 && dj.every(b => b.Holes && b.Holes.length === 1 && b.Holes[0].Thickness === 8 && b.Holes[0].Pos[2] === 0 && JSON.stringify(b.Holes[0].ContourCurve.map(q => q.pt)) === JSON.stringify([[25, 0], [37, 0], [37, 765], [25, 765]])), 'lệnh nhập: rãnh là Holes [25…37] × [0…765], sâu 8, mặt dưới', dj.map(b => b.Holes));
+  ok(!js.find(b => b.Name === 'Đáy').Holes && !js.find(b => b.Name === 'Hồi trái').Holes, 'đáy và hồi không có rãnh');
+  ok(C.keHoachGoc(tu()).loi.some(x => /rãnh đèn/.test(x)), 'lệnh gốc của Chenfeng không soi rãnh được — phải đi đường nhập tấm', C.keHoachGoc(tu()).loi);
+  // 3. chọn chỗ soi
+  eq(coDen(C.build(tu({ den: { bat: 1, cho: 'noc' } }))).map(p => p.ten), ['Nóc'], 'chỉ nóc');
+  eq(coDen(C.build(tu({ den: { bat: 1, cho: 'dot' } }))).map(p => p.ten), ['Đợt', 'Đợt', 'Đợt'], 'chỉ đợt');
+  { const s0 = tu(); delete s0.den; const N0 = C.build(s0), N1 = C.build(tu({ den: { bat: 0 } }));
+    ok(coDen(N0).length === 0 && !N0.info.den && N1.parts.every(p => !ranh(p).length) && !(N1.phu_kien || []).some(x => /LED/.test(x.ten)) && !N1.notes.some(x => /đèn/.test(x)), 'không bật: không rãnh, không phụ kiện LED, không ghi chú'); }
+  // 4. rãnh trùng chỗ cam (cam cách đầu mặt chạm 50, chén Ø12: dải 44 … 56) → rãnh dừng trước mỗi đầu 30, có ghi chú. Đo trên Chenfeng thật 27/12/2026:
+  //    rãnh 29…41 và 59…71 giữ đủ cam; 32…44, 34…46, 44…56, 56…68 thì Chenfeng bỏ cam.
+  for (const [cach, dung] of [[25, false], [29, false], [30, true], [32, true], [40, true], [44, true], [56, true], [58, true], [59, true], [400, true], [530, true], [533, false]]) {
+    const N = C.build(tu({ den: { bat: 1, cach } })), d = coDen(N)[1], h = ranh(d)[0];
+    ok(N.errors.length === 0 && (dung ? h.v === 30 && Math.abs(h.h - 705) < 0.01 && N.info.den.dung.length === 4 : h.v === 0 && Math.abs(h.h - 765) < 0.01 && N.info.den.dung.length === 0), `cách mép ${cach}: ${dung ? 'dừng trước hai đầu 30' : 'chạy suốt'}`, [h, N.info.den.dung]);
+    if (dung) ok(N.notes.some(x => /rãnh dừng trước đầu tấm 30 vì dải rãnh trùng chỗ lỗ cam/.test(x) && /mọi tấm/.test(x) && /không quá 29/.test(x)), `cách mép ${cach}: ghi chú nói rõ vì sao dừng và cách để chạy suốt`, N.notes.filter(x => /đèn/.test(x)));
+  }
+  { const N = C.build(tu({ den: { bat: 1, dau: 'dung' } })), h = ranh(coDen(N)[0])[0];
+    ok(h.v === 30 && Math.abs(h.h - 705) < 0.01 && N.info.den.dung.length === 0 && !N.notes.some(x => /trùng chỗ lỗ cam/.test(x)), 'người chọn rãnh dừng: dừng 30 mỗi đầu, không nhắc chuyện cam', [h, N.info.den]); }
+  // 5. tủ cao (cam của nóc ở mặt trên): nhắc tấm phải gia công hai mặt; ô trên cùng thấp hơn 200 thì không đặt đèn
+  const A = C.build({ rong: 1000, cao: 2400, khoang: [{ rong: 'auto', canh: 1, dot: [700, 1300] }, { rong: 'auto', canh: 1, dot: [900] }], den: { bat: 1 } }), IA = A.info.den;
+  eq(A.errors, [], 'tủ áo 1000 × 2400 hai khoang: dựng không lỗi');
+  ok(IA.hai_mat.length === 2 && IA.hai_mat.every(x => /^Nóc/.test(x)) && A.notes.some(x => /có lỗ cam ở mặt trên, rãnh ở mặt dưới — tấm phải gia công hai mặt/.test(x)), 'nóc thân dưới: cam mặt trên, rãnh mặt dưới — có nhắc lật tấm', [IA.hai_mat, A.notes.filter(x => /đèn/.test(x))]);
+  ok(IA.bo.length === 2 && IA.bo.every(x => /^Nóc/.test(x[0]) && /ô bên dưới chỉ cao/.test(x[1])) && A.notes.some(x => /không soi ở Nóc/.test(x)), 'nóc thân trên (ô chỉ cao 165): không đặt đèn, có ghi chú', IA.bo);
+  ok(coDen(A).every(p => p.den.cam === 4) && IA.ranh === 5, 'ba đợt + hai nóc thân dưới có rãnh', [IA.ranh, coDen(A).map(p => p.ten)]);
+  // 6. đợt ngay trên hộc ngăn kéo: không soi (đèn bị mặt ngăn kéo che), có ghi chú — dù rãnh đặt ở đâu; mẫu thư viện vẫn dựng không lỗi
+  const B2 = C.build(Object.assign(C.apMau(C.DEFAULT_SPEC, 'TA2-1000'), { den: { bat: 1 } }));
+  eq(B2.errors, [], 'mẫu TA2-1000 + rãnh đèn: dựng không lỗi');
+  ok(B2.info.den.bo.some(x => /^Đợt/.test(x[0]) && /ngay trên hộc ngăn kéo/.test(x[1])) && B2.info.den.ranh === 3, 'đợt trên hộc ngăn kéo: không soi', B2.info.den);
+  for (const cach of [40, 100, 300]) { const N = C.build(Object.assign(C.apMau(C.DEFAULT_SPEC, 'TA2-1000'), { den: { bat: 1, cach } })); ok(N.errors.length === 0 && N.info.den.ranh === 3 && N.info.den.bo.some(x => /ngay trên hộc ngăn kéo/.test(x[1])), `rãnh cách mép ${cach}: đợt trên hộc ngăn kéo vẫn không soi`, N.info.den); }
+  for (const ma of ['TA2-1000', 'TBC-1450-T', 'TBC-2350-P']) {
+    const N = C.build(Object.assign(C.apMau(C.DEFAULT_SPEC, ma), { den: { bat: 1 } }));
+    ok(N.errors.length === 0 && N.info.den.ranh > 0 && !N.parts.some(p => p.ke_bc && ranh(p).length), `${ma}: dựng không lỗi, tấm kệ bo cong không bị soi rãnh`, [N.errors, N.info.den]);
+    // rãnh nằm gọn trong tấm, không đè lên tấm nào tì dưới nó
+    for (const p of coDen(N)) for (const h of ranh(p)) {
+      const b = [p.x1 - h.v - h.h, p.x1 - h.v, p.y0 + h.u, p.y0 + h.u + h.w];
+      ok(b[0] >= p.x0 - 0.01 && b[1] <= p.x1 + 0.01 && b[2] >= p.y0 + 15 - 0.01 && b[3] <= p.y1 - 15 + 0.01 && h.h >= 150 - 0.01, `${ma} ${p.ten}: rãnh nằm gọn trong tấm`, [b, [p.x0, p.x1, p.y0, p.y1]]);
+      ok(!N.parts.some(q => q !== p && Math.abs(q.z1 - p.z0) < 0.01 && q.x1 > b[0] + 0.01 && q.x0 < b[1] - 0.01 && q.y1 > b[2] + 0.01 && q.y0 < b[3] - 0.01), `${ma} ${p.ten}: không tấm nào tì lên rãnh`);
+    }
+  }
+  if (C.MAU_BC) ok(C.build(Object.assign(C.apMau(C.DEFAULT_SPEC, 'TBC-1450-T'), { den: { bat: 1 } })).notes.some(x => /Tấm kệ bo cong \(TBC\): tấm bo góc × \d/.test(x)), 'kệ bo cong: gộp thành một dòng ghi chú');
+  // 7. nóc phủ hồi (táp / tủ thấp nóc phủ): rãnh ngắt ở chỗ hồi, vách tì lên — không chạy qua đầu tấm đứng
+  const P2 = C.build({ rong: 1200, cao: 900, phao: { trai: 0, phai: 0, tren: 0 }, thung: { noc_day: 'phu_hoi' }, khoang: [{ rong: 'auto', canh: 0, dot: [450] }, { rong: 'auto', canh: 0, dot: [450] }], den: { bat: 1, cho: 'noc' } });
+  eq(P2.errors, [], 'tủ nóc phủ hai khoang: dựng không lỗi');
+  { const n = coDen(P2), dung = P2.parts.filter(q => q.type === 1 && (q.loai === 'HOI' || q.loai === 'VACH'));
+    ok(n.length >= 1 && n.every(p => ranh(p).every(h => { const a = p.x1 - h.v - h.h, b = p.x1 - h.v; return !dung.some(q => Math.abs(q.z1 - p.z0) < 0.01 && q.x1 > a + 0.01 && q.x0 < b - 0.01); })), 'nóc phủ: không đoạn rãnh nào chạy qua đầu hồi / vách', n.map(p => [p.x0, p.x1, ranh(p)]));
+    ok(n.length === 1 && ranh(n[0]).length === 2 && P2.info.den.ranh === 2 && n[0].den.so === 2 && /2 đoạn, tổng dài/.test(n[0].gia_cong) && P2.info.den.hai_mat.length === 0, 'một tấm nóc phủ hai khoang → hai đoạn rãnh; nóc phủ không mang chén cam nên không phải lật', [n.map(ranh), P2.info.den]); }
+  // 8. bảng cắt: tấm có rãnh tách dòng riêng với tấm cùng cỡ không rãnh, ghi chú gia công đi theo
+  const bc = C.cutList(C.build(tu({ den: { bat: 1, cho: 'dot' } }))).rows || [];
+  ok(bc.some(r => r.ten === 'Đợt' && r.sl === 3 && /^soi rãnh đèn 12 × sâu 8/.test(r.ghi_chu || '')) && !bc.some(r => /soi rãnh hậu/.test(r.ghi_chu || '')), 'bảng cắt: ba đợt ghi soi rãnh đèn, không ghi nhầm thành rãnh hậu', bc.map(r => [r.ten, r.sl, r.ghi_chu]));
+});
+
+T('Kệ bo cong: so le lỗ hai mặt hồi, không kèm đợt nghiêng (bản 1.49.2)', () => {
+  const SL = C.SO_LE;
+  // cao độ các lỗ ở MẶT TRONG tấm hồi mà kệ áp vào: tim đợt / đáy / nóc của thùng và tâm đế bản lề của cánh treo vào hồi đó
+  const trong = M => {
+    const I = M.info.bo_cong, trai = I.ben === 'trai', W = M.spec.rong, t = M.spec.van.t, z = [];
+    for (const p of M.parts.filter(q => q.loai === 'HOI' && (trai ? Math.abs(q.x0 - I.rong) < 0.01 : Math.abs(q.x1 - (W - I.rong)) < 0.01))) for (const q of M.parts) {
+      if (q.ke_bc) continue;
+      if (q.type === 0 && ['DOT', 'DAY', 'NOC'].includes(q.loai) && (trai ? Math.abs(q.x0 - p.x1) < 0.01 : Math.abs(q.x1 - p.x0) < 0.01) && q.z0 >= p.z0 - 0.01 && q.z1 <= p.z1 + 0.01) z.push((q.z0 + q.z1) / 2);
+      if (q.loai === 'CANH' && q.ban_le && (trai ? q.ban_le.ben === 'trai' && Math.abs(q.x0 - p.x0) < t + 5 : q.ban_le.ben === 'phai' && Math.abs(q.x1 - p.x1) < t + 5)) for (const v of q.ban_le.z) z.push(q.z0 + v);
+    }
+    return z;
+  };
+  const dotKe = M => M.parts.filter(p => p.ten === 'Đợt kệ bo cong');
+  const sat = M => { const z = trong(M), t = M.spec.van.t; return dotKe(M).filter(p => z.some(u => Math.abs(u - (p.z0 + t / 2)) < SL - 0.01)).map(p => p.z0); };
+  // 1. bốn mẫu: mặt trong hồi có lỗ (đợt, bản lề), không đợt kệ nào nằm gần
+  for (const m of C.MAU_BC) {
+    const M = C.build(C.apMau(C.DEFAULT_SPEC, m.ma));
+    eq(M.errors, [], m.ma + ': dựng không lỗi');
+    ok(trong(M).length >= 4, m.ma + ': mặt trong hồi có lỗ của đợt thùng và đế bản lề', trong(M));
+    eq(sat(M), [], m.ma + ': không đợt kệ nào cách lỗ mặt trong hồi dưới ' + SL);
+  }
+  { const M1 = C.build(C.apMau(C.DEFAULT_SPEC, 'TBC-1450-T')), M2 = C.build(C.apMau(C.DEFAULT_SPEC, 'TBC-2350-P'));
+    ok(M1.info.bo_cong.lo_thong === 2 && M1.notes.some(x => /lỗ thông/.test(x) && /Ở 2 lỗ/.test(x) && /ốc liên kết hai đầu/.test(x)), 'một thân: nhắc 2 lỗ cam trước của đáy, nóc kệ trùng trục với đáy, nóc thùng', M1.notes.filter(x => /thông/.test(x)));
+    ok(M2.info.bo_cong.lo_thong === 4 && M2.notes.some(x => /Ở 4 lỗ/.test(x)), 'hai thân: 4 lỗ', M2.notes.filter(x => /thông/.test(x))); }
+  // 2. đổi chiều cao tủ: đợt tự chia luôn né được (dời khi cần), vẫn nằm trong thân, không đè nhau
+  let so = 0, doi = 0, doiO = 0;
+  for (let H = 1500; H <= 2700; H += 20) for (const ma of ['TBC-1450-T', 'TBC-1450-P']) {
+    const sp = C.apMau(C.DEFAULT_SPEC, ma); sp.cao = H;
+    const M = C.build(sp); if (M.errors.length) continue;
+    so++;
+    const I = M.info.bo_cong, ke = dotKe(M), t = M.spec.van.t, day = M.parts.find(p => p.ten === 'Đáy kệ bo cong'), noc = M.parts.find(p => p.ten === 'Nóc kệ bo cong');
+    if (I.doi) { doi++; ok(M.notes.some(x => /dời đợt kệ/.test(x) && x.includes(String(SL))), `${ma} cao ${H}: có ghi chú dời đợt kệ`, M.notes.filter(x => /kệ/.test(x))); ok(I.doi.every(([a, b]) => Math.abs(a - b) <= 150 && a !== b), `${ma} cao ${H}: dời không quá 150`, I.doi); }
+    else { const o = ke.slice().sort((a, b) => a.z0 - b.z0).map((p, i, A) => Math.round(i ? p.z0 - A[i - 1].z1 : p.z0 - day.z1)); if (ke.length) o.push(Math.round(noc.z0 - Math.max(...ke.map(p => p.z1)))); ok(!o.length || Math.max(...o) - Math.min(...o) <= 1.01, `${ma} cao ${H}: không dời lẻ thì các ô đều nhau`, o); }
+    if (I.doi_o) { doiO++; ok(M.notes.some(x => /ô thay vì/.test(x)), `${ma} cao ${H}: có ghi chú đổi số ô`, M.notes.filter(x => /kệ/.test(x))); }
+    eq(sat(M), [], `${ma} cao ${H}: sau khi dựng không đợt kệ nào gần lỗ mặt trong hồi`);
+    ok(ke.every(p => p.z0 >= day.z1 + 80 - 0.01 && p.z1 <= noc.z0 - 80 + 0.01 && near(p.z1 - p.z0, t)), `${ma} cao ${H}: đợt kệ nằm giữa đáy và nóc kệ, cách ít nhất 80`, ke.map(p => p.z0));
+    const zs = ke.map(p => p.z0).sort((a, b) => a - b);
+    ok(zs.every((z, i) => !i || z - zs[i - 1] >= 150), `${ma} cao ${H}: các đợt kệ cách nhau ít nhất 150`, zs);
+    eq(I.dot, zs, `${ma} cao ${H}: info.bo_cong.dot là cao độ sau khi dời`);
+    ok(!M.warnings.some(x => /gần cùng cao độ/.test(x)), `${ma} cao ${H}: đợt tự chia thì không phải nhắc`, M.warnings);
+  }
+  ok(so >= 80 && doiO >= 1, 'quét chiều cao: đủ ca, có ca phải đổi số ô', [so, doi, doiO]);
+  // 3. đợt kệ gõ tay trùng cao độ đợt thùng: không tự dời, nhắc rõ
+  const M0 = C.build(C.apMau(C.DEFAULT_SPEC, 'TBC-1450-T')), hoi = M0.parts.find(p => p.loai === 'HOI' && Math.abs(p.x0 - 350) < 0.01);
+  const dT = M0.parts.find(p => p.loai === 'DOT' && !p.ke_bc && p.type === 0 && Math.abs(p.x0 - hoi.x1) < 0.01);
+  ok(!!dT, 'mẫu có đợt thùng áp mặt trong hồi', M0.parts.filter(p => p.loai === 'DOT').map(p => [p.ten, p.x0, p.z0]));
+  const sp3 = C.apMau(C.DEFAULT_SPEC, 'TBC-1450-T'); sp3.bo_cong.dot = [dT.z0 + 10, 1400];
+  const M3 = C.build(sp3);
+  eq(M3.errors, [], 'đợt kệ gõ tay gần đợt thùng: vẫn dựng');
+  eq(dotKe(M3).map(p => p.z0), [dT.z0 + 10, 1400], 'đợt kệ gõ tay: giữ đúng cao độ người gõ');
+  ok(M3.warnings.some(x => /Kệ bo cong/.test(x) && /gần cùng cao độ/.test(x) && x.includes('+' + String(dT.z0 + 10).replace('.', ',')) && !x.includes('+1400')), 'nhắc đúng đợt kệ bị gần, không nhắc đợt còn lại', M3.warnings);
+  ok(!M3.info.bo_cong.doi, 'đợt gõ tay: không ghi là đã dời');
+  { const sp5 = C.normalize(C.apMau(C.DEFAULT_SPEC, 'TBC-1450-P')); sp5.khoang[0].o[0].tu = 100; eq(C.maMauBC(sp5), 'TBC-1450-P', 'ô ngăn kéo đầu ghi từ cao chân (100) thay cho 0: vẫn là đúng mẫu đó'); sp5.khoang[0].o[1].kieu = 'trong'; eq(C.maMauBC(sp5), null, 'đổi ruột khoang: không còn là mẫu'); }
+  // 4. tủ giày đợt nghiêng (vít bắt qua hồi) không đi cùng kệ bo cong
+  const sp4 = C.apMau(C.DEFAULT_SPEC, 'TBC-1450-T'); sp4.dot_nghieng = { bat: 1 };
+  const s4 = C.normalize(sp4);
+  ok(!!s4.dot_nghieng && !s4.bo_cong, 'bật đợt nghiêng: bỏ kệ bo cong', [s4.dot_nghieng, s4.bo_cong]);
 });
 
 console.log(`\n${pass} đạt, ${fail} hỏng`);

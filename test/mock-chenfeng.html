@@ -73,18 +73,19 @@
   // đối tượng phòng của thẻ "House Design" (tên lớp như bản thật: bộ điều khiển đếm theo tên lớp)
   class RoomWallLine extends Ent {} class RoomHolePolyline extends Ent {} class RoomPillar extends Ent {} class RoomGirder extends Ent {}
   class RoomRegion extends Ent { constructor() { super(); this._Name = ''; } get TextString() { return this._Name; } set TextString(v) { this._Name = v; } get Nhan() { return (this._Name || '未命名') + ' m²'; } WriteAllObjectRecord() { if (hm.mo) { const cu = this._Name; hm.mo.snap.push(() => { this._Name = cu; }); } } }
-  class Board extends Ent { constructor(name, type, box, t, tu, phong, drills) { super(); this.Name = name; this.BoardType = type; this.box = box; this.Thickness = t; this.Grooves = [];
+  class Board extends Ent { constructor(name, type, box, t, tu, phong, drills) { super(); this.Name = name; this.BoardType = type; this.box = box; this.Thickness = t; this.Grooves = []; this.grooves = [];
     this.BoardProcessOption = { cabinetName: tu, roomName: phong, boardName: '', material: '', color: '', drillType: FIRST, highDrill: drills.slice(), remarks: [] }; }
     // bản thật (đo 04/10/2026): gán BoardProcessOption / Material trong một lệnh thì Chenfeng tự ghi lịch sử (Ctrl+Z trả lại); tấm chưa gán vật liệu trả về vật liệu mặc định "默认" của bản vẽ;
     // LockMaterial = tấm bị khoá vật liệu (Chenfeng không cho đổi), GetMtlLockedStatus() = { partMtlLocked, allMtlLocked }.
-    get BoardProcessOption() { return this._bpo; } set BoardProcessOption(v) { if (hm.mo && this._bpo) { const cu = this._bpo; hm.mo.snap.push(() => { this._bpo = cu; }); } this._bpo = v; }
+    // (1.49.2) bản thật (thử 27/12/2026): ba ô kích thước tách đơn spliteHeight / spliteWidth / spliteThickness là CHUỖI, gán trong một lệnh thì giữ. __MOCK_KHOA_PHOI__: giả Chenfeng bỏ ba ô đó (phép thử ngược)
+    get BoardProcessOption() { return this._bpo; } set BoardProcessOption(v) { if (hm.mo && this._bpo) { const cu = this._bpo; hm.mo.snap.push(() => { this._bpo = cu; }); } if (window.__MOCK_KHOA_PHOI__ && v) { v = Object.assign({}, v); delete v.spliteHeight; delete v.spliteWidth; delete v.spliteThickness; } this._bpo = v; }
     get Material() { return this._vl || window.app.Database.DefaultMaterial.Id; } set Material(id) { if (hm.mo) { const cu = this._vl; hm.mo.snap.push(() => { this._vl = cu; }); } this._vl = id; }
     get LockMaterial() { return !!this._khoaVL; } set LockMaterial(v) { this._khoaVL = !!v; }
     GetMtlLockedStatus() { return { partMtlLocked: false, allMtlLocked: !!this._khoaVL }; }
     // trục dày trong bản vẽ: trục có bề rộng hộp = bề dày (ưu tiên y, x, z)
-    get truc() { const b = this.box, e = [b[1] - b[0], b[3] - b[2], b[5] - b[4]]; return [1, 0, 2].find(a => Math.abs(e[a] - this._t) < 0.01); }
+    get truc() { if (this._ng) return 2; const b = this.box, e = [b[1] - b[0], b[3] - b[2], b[5] - b[4]]; return [1, 0, 2].find(a => Math.abs(e[a] - this._t) < 0.01); }
     get Thickness() { return this._t; }
-    set Thickness(v) { const a = this._t === undefined ? undefined : this.truc; if (a !== undefined) this.box[a * 2 + 1] = this.box[a * 2] + v; this._t = v; }
+    set Thickness(v) { if (this._ng) { this._t = v; return; } const a = this._t === undefined ? undefined : this.truc; if (a !== undefined) this.box[a * 2 + 1] = this.box[a * 2] + v; this._t = v; }
     // (1.38.0) dinhD: hệ riêng dựng lại từ các đỉnh hiện có — gốc = đỉnh 0 (đường bao bắt đầu ở (0, 0)), u theo đỉnh 1, v theo đỉnh cuối, pháp tuyến sang mặt kia
     get _heD() { const P = this.dinhD, A = i => P[2 * i], n = P.length / 2, tru = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], dv = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
       return { O: A(0), eu: dv(tru(A(1), A(0))), ev: dv(tru(A(n - 1), A(0))), en: dv(tru(P[1], P[0])), n }; }
@@ -96,8 +97,15 @@
       const W = this.Width, H = this.Height; return { LineData: (this.dinh || [[0, 0], [W, 0], [W, H], [0, H]]).map(q => ({ pt: { x: q[0], y: q[1] }, bul: 0 })) }; }
     // bản thật (đo 04/10/2026): Width / Height = hai cạnh của tấm; OBB = { ocs: Matrix4 (3 cột đầu = trục riêng, cột 3 = pháp tuyến), halfSizes, center }
     get _kt() { const b = this.box, e = [b[1] - b[0], b[3] - b[2], b[5] - b[4]], a = this.truc === undefined ? 1 : this.truc; return { e, a }; }
-    get Width() { const { e, a } = this._kt; return e[(a + 1) % 3]; } get Height() { const { e, a } = this._kt; return e[(a + 2) % 3]; }
-    get OBB() { const b = this.box, { e, a } = this._kt, E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], m = new M4(); m.elements = [...E[(a + 1) % 3], 0, ...E[(a + 2) % 3], 0, ...E[a], 0, b[0], b[2], b[4], 1];
+    get Width() { if (this._ng) return this._ng.rong; const { e, a } = this._kt; return e[(a + 1) % 3]; } get Height() { if (this._ng) return this._ng.dai; const { e, a } = this._kt; return e[(a + 2) % 3]; }
+    // (1.49.0) tấm NẰM NGHIÊNG (Rot [0, −a, 0] — đo trên bản thật 26/12/2026: nằm nghiêng lên về bên phải góc a quanh góc dưới đặt ở Pos, bề dày đi lên chếch về bên trái):
+    // hộp bao là hộp của hình đã quay, OBB mang trục dài và pháp tuyến đã quay — bảng nhận ra tấm nghiêng bằng chính các trục này.
+    // (1.49.1) tấm nằm quay quanh trục x (Rot [a, 0, 0] — đo trên bản thật 27/12/2026 với a = 15 và a = 105): cột OBB = chiều sâu (0, cos, sin) · chiều dài ĐẢO (−1, 0, 0) · pháp tuyến (0, −sin, cos).
+    get OBB() { if (this._ng && this._ng.truc === 'x') { const b = this.box, g = this._ng, q = g.goc * Math.PI / 180, cs = Math.cos(q), sn = Math.sin(q), m = new M4(); m.elements = [0, cs, sn, 0, -1, 0, 0, 0, 0, -sn, cs, 0, b[0], b[2], b[4], 1];
+        return { ocs: m, halfSizes: new V3(g.rong / 2, g.dai / 2, this._t / 2), center: new V3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2) }; }
+      if (this._ng) { const b = this.box, g = this._ng, q = g.goc * Math.PI / 180, cs = Math.cos(q), sn = Math.sin(q), m = new M4(); m.elements = [0, 1, 0, 0, -cs, 0, -sn, 0, -sn, 0, cs, 0, b[1], b[2], b[4], 1];      // cột: chiều sâu (y) · chiều dài ĐẢO · pháp tuyến — như bản thật
+        return { ocs: m, halfSizes: new V3(g.rong / 2, g.dai / 2, this._t / 2), center: new V3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2) }; }
+      const b = this.box, { e, a } = this._kt, E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], m = new M4(); m.elements = [...E[(a + 1) % 3], 0, ...E[(a + 2) % 3], 0, ...E[a], 0, b[0], b[2], b[4], 1];
       return { ocs: m, halfSizes: new V3(e[(a + 1) % 3] / 2, e[(a + 2) % 3] / 2, e[a] / 2), center: new V3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2) }; }
     // điểm co giãn số k = ix*4 + iy*2 + iz (xem Ent.GetStretchPoints): kéo đủ 4 điểm của một mặt thì mặt đó dời theo
     MoveStretchPoints(ks, v) { if (this.dinhD) { const P = this.dinhD.map(q => q.slice()); for (const k of ks) if (P[k]) { P[k][0] += v.x; P[k][1] += v.y; P[k][2] += v.z; } this.dinhD = P;
@@ -185,11 +193,17 @@
       if (ch(b.box, f.box, kb) < tb - 0.6) continue;
       const w0 = Math.max(b.box[2 * kw], f.box[2 * kw]), L = ch(b.box, f.box, kw); if (L < 60) continue;
       const mb = (b.box[2 * kb] + b.box[2 * kb + 1]) / 2;
+      // (1.49.3) __MOCK_CAM_MEP__: tâm chén cách cạnh tấm đực bao nhiêu (mặc định 34 như trước; Cam12 của xưởng đo thật 27/12/2026 là 10, thân Ø8 dài 10, mồi Ø5 sâu 12).
+      //   Bản thật: chén cam CHẠM rãnh của tấm đực (hộp chén giao hoặc sát hộp rãnh) thì Chenfeng bỏ cả cam đó, không báo.
+      const mepCam = window.__MOCK_CAM_MEP__ > 0 ? window.__MOCK_CAM_MEP__ : 34;
       for (const vt of (L >= 150 ? [50, L - 50] : [L / 2])) {
+        { const truoc0 = b._fd === true && b._bd === false, hop = [0, 0, 0, 0, 0, 0], mat = truoc0 ? b.box[2 * kb] : b.box[2 * kb + 1];
+          hop[2 * kf] = c - n * mepCam - 6; hop[2 * kf + 1] = c - n * mepCam + 6; hop[2 * kw] = w0 + vt - 6; hop[2 * kw + 1] = w0 + vt + 6; hop[2 * kb] = truoc0 ? mat : mat - 13.5; hop[2 * kb + 1] = truoc0 ? mat + 13.5 : mat;
+          if ((b.grooves || []).some(gr => { const x = gr.box; return [0, 1, 2].every(i => x[2 * i] <= hop[2 * i + 1] + 1e-6 && x[2 * i + 1] >= hop[2 * i] - 1e-6); })) continue; }
         const nhom = ++SO_NHOM, diem = (akf, akb) => { const p = [0, 0, 0]; p[kf] = akf; p[kb] = akb; p[kw] = w0 + vt; return p; }, huong = (k, s) => { const d = [0, 0, 0]; d[k] = s; return d; };
         const truoc = b._fd === true && b._bd === false;      // (1.36.4, GIẢ ĐỊNH) chén ở mặt Front chỉ khi tấm khai mỗi FrontDrill
-        ra.push(new CylinderHole(f, { M: b, p: diem(c - n * 34, truoc ? b.box[2 * kb] : b.box[2 * kb + 1]), d: huong(kb, truoc ? 1 : -1), dai: 13.5, r: 6, nhom, T: 0 }));
-        ra.push(new CylinderHole(f, { M: b, p: diem(c - n * 34, mb), d: huong(kf, n), dai: 34, r: 4, nhom, T: 1 }));
+        ra.push(new CylinderHole(f, { M: b, p: diem(c - n * mepCam, truoc ? b.box[2 * kb] : b.box[2 * kb + 1]), d: huong(kb, truoc ? 1 : -1), dai: 13.5, r: 6, nhom, T: 0 }));
+        ra.push(new CylinderHole(f, { M: b, p: diem(c - n * mepCam, mb), d: huong(kf, n), dai: mepCam, r: 4, nhom, T: 1 }));
         ra.push(new CylinderHole(f, { M: b, p: diem(c, mb), d: huong(kf, n), dai: 13.5, r: 2.5, nhom, T: 2 }));
         if (window.__MOCK_LO_GIAO__ && b.Name === 'Đợt' && f.Name === 'Hồi trái' && vt === 50) { const p = diem(c, mb); p[kw] += 3; ra.push(new CylinderHole(f, { M: b, p, d: huong(kf, n), dai: 13.5, r: 2.5, nhom: ++SO_NHOM, T: 2 })); }
       }
@@ -212,6 +226,22 @@
     const [w, h] = sizeOf(o), [x, y, z] = o.Pos, t = o.Thickness;
     const box = o.BrType === 1 ? [x, x + t, y, y + w, z, z + h] : o.BrType === 0 ? [x, x + h, y, y + w, z, z + t] : [x, x + w, y, y + t, z, z + h];
     const b = new Board(o.Name, o.BrType, box, t, o.CabinetName, o.RoomName, o.EachEdgeDrills || ['不排', '不排', '不排', '不排']);
+    if (o.BrType === 0 && Array.isArray(o.Rot) && o.Rot[1] && !o.Rot[0] && !o.Rot[2] && !window.__MOCK_BO_ROT__) {      // (1.49.0) Rot [0, −a, 0]: quay quanh trục y tại Pos
+      const q = -o.Rot[1] * Math.PI / 180, cs = Math.cos(q), sn = Math.sin(q), X = [0, h * cs, -t * sn, h * cs - t * sn], Z = [0, h * sn, t * cs, h * sn + t * cs], r3 = v => Math.round(v * 1000) / 1000;
+      b._ng = { goc: -o.Rot[1], dai: h, rong: w }; b.box = [r3(x + Math.min(...X)), r3(x + Math.max(...X)), y, y + w, r3(z + Math.min(...Z)), r3(z + Math.max(...Z))];
+    }
+    if (o.BrType === 0 && Array.isArray(o.Rot) && o.Rot[0] && !o.Rot[1] && !o.Rot[2] && !window.__MOCK_BO_ROT__) {      // (1.49.1) Rot [a, 0, 0]: quay quanh trục x tại Pos — mép sau lên cao, bề dày đi lên và ra trước
+      const q = o.Rot[0] * Math.PI / 180, cs = Math.cos(q), sn = Math.sin(q), Y = [0, w * cs, -t * sn, w * cs - t * sn], Z = [0, w * sn, t * cs, w * sn + t * cs], r3 = v => Math.round(v * 1000) / 1000;
+      b._ng = { truc: 'x', goc: o.Rot[0], dai: h, rong: w }; b.box = [x, x + h, r3(y + Math.min(...Y)), r3(y + Math.max(...Y)), r3(z + Math.min(...Z)), r3(z + Math.max(...Z))];
+    }
+    // (1.49.3) bản thật (đo 27/12/2026): `Holes` của tấm thành `grooves` — mỗi rãnh có Thickness (sâu), KnifeRadius 3, BoundingBox; tấm nằm: u = y − y0, v = x1 − x, Pos[2] 0 = mặt dưới.
+    //   Trang giả lập chỉ dựng rãnh cho tấm nằm không quay (rãnh đèn). __MOCK_BO_RANH__: giả Chenfeng không soi rãnh (phép thử ngược).
+    if (o.BrType === 0 && Array.isArray(o.Holes) && !b._ng && !window.__MOCK_BO_RANH__) for (const hh of o.Holes) {
+      const us = hh.ContourCurve.map(c => c.pt[0]), vs = hh.ContourCurve.map(c => c.pt[1]), zz = (hh.Pos && hh.Pos[2]) || 0;
+      const rel = [h - Math.max(...vs), h - Math.min(...vs), Math.min(...us), Math.max(...us), zz, zz + hh.Thickness];
+      b.grooves.push({ Thickness: hh.Thickness, KnifeRadius: 3, rel, get box() { return [0, 1, 2].flatMap(i => [b.box[2 * i] + rel[2 * i], b.box[2 * i] + rel[2 * i + 1]]); },
+        get BoundingBox() { const x = this.box; return { min: { x: x[0], y: x[2], z: x[4] }, max: { x: x[1], y: x[3], z: x[5] } }; } });
+    }
     if (o.Remarks) b.BoardProcessOption.remarks = o.Remarks;      // bản thật: e.Remarks && (opt.remarks = e.Remarks)
     // (1.36.4) mặt nhận chén cam: GIẢ ĐỊNH — bản thật CHƯA ĐO FrontDrill / BackDrill làm gì. Trang giả lập đặt chén ở mặt "lớn" (Back) như trước,
     // chỉ tấm khai FrontDrill bật + BackDrill tắt mới nhận chén ở mặt "nhỏ" (Front = y nhỏ của tấm đứng type 2) — xem camCho.
@@ -954,9 +984,29 @@
     FileWrite() { return new CADFiler([]); }
     FileRead(f) { const d = f && f.Data; if (!(f instanceof CADFiler) || !Array.isArray(d) || d[0] !== 'MOCK_VL') throw new Error('file vật liệu hỏng'); this.MaterialTable = new MaterialTable(); this.MaterialTable.Add(new PhysicalMaterialRecord(d[1], { name: d[2], color: d[3], material: d[4] })); return this; }
     WblockCloneObejcts(objs, bang, map, kieu) { if (kieu !== 1) throw new Error('DuplicateRecordCloning phải là Ignore (1)'); return objs.map(o => { window.__MOCK_CHEP_VL__ = (window.__MOCK_CHEP_VL__ || 0) + 1; return bang.Add(new PhysicalMaterialRecord(o.Name, o.GoodsInfo)); }); } }
+  // ---- LÕI QUA MÔ-ĐUN CỦA TRANG (bản thật 20261222 — đọc mã + đo 26/12/2026): Chenfeng đóng gói kiểu Vite, bộ máy lệnh / lớp tấm / bảng loại tấm là các tên xuất của mô-đun ----
+  //  Board.CreateBoard(dài, rộng, dày, loại): loại 0 (nằm) hộp [-dài … 0] × [0 … rộng] × [0 … dày]; 1 (đứng) [0 … dày] × [0 … rộng] × [0 … dài]; 2 (hậu) [0 … rộng] × [-dày … 0] × [0 … dài];
+  //    Position = (0, 0, 0); tên mặc định 层板 / 立板 / 背板; kiểu khoan = kiểu đang nhớ. Tấm mới CHƯA nằm trong bản vẽ cho tới khi ModelSpace.Append.
+  //  Gán Position: tấm dời theo đúng độ lệch. Trong một lệnh thì ghi lịch sử.
+  //  commandMachine.CommandStart(tên): đang có lệnh thì ghi dòng 命令:"X"正忙! và trả false; không thì mở một bước lịch sử, trả true.
+  //  commandMachine.CommandEnd(huỷ): chạy phản ứng sau lệnh (userconfig.openDrillingReactor !== false → khoan các tấm mới), đóng bước lịch sử; huỷ = true → hoàn tác luôn bước đó.
+  Board.CreateBoard = (dai, rong, day, loai = 0) => new Board(['层板', '立板', '背板'][loai] || '层板', loai, loai === 1 ? [0, day, 0, rong, 0, dai] : loai === 2 ? [0, rong, -day, 0, 0, dai] : [-dai, 0, 0, rong, 0, day], day, '', '', [FIRST, FIRST, FIRST, FIRST]);
+  Object.defineProperty(Board.prototype, 'Position', { configurable: true,
+    get() { const g = this._goc || [0, 0, 0]; return new V3(g[0], g[1], g[2]); },
+    set(v) { const g = this._goc || [0, 0, 0], d = [v.x - g[0], v.y - g[1], v.z - g[2]]; if (hm.mo && ents.includes(this)) { const cu = this.box.slice(), gc = g.slice(), M0 = this.M; hm.mo.snap.push(() => { this.box = cu; this._goc = gc; this.M = M0; }); } this.move(d); this._goc = [v.x, v.y, v.z]; } });
+  let lenhMay = null;
+  const mayLenh = { CommandMap: new Map([['LEFTRIGHTBOARD', { exec() {} }], ['DRAWHOLE', { exec() {} }], ['LAYERBOARD', { exec() {} }]]), LastExecCmd: '',
+    ExecCommand(ten) { return Editor.CommandStore.HandleInput(ten); },
+    CommandStart(ten) { if (state || dangTai || lenhMay) { prompt('WARNING', `命令:"${mayLenh.LastExecCmd}"正忙!`); return false; } mayLenh.LastExecCmd = ten; prompt('COMMAND', ten); lenhMay = ten; hm.StartCmd(ten); return true; },
+    async CommandEnd(huy) { const r = hm.mo, ten = lenhMay; if (!ten) return; await new Promise(f => setTimeout(f, 5));
+      if (window.__MOCK_KET_LOI__) { hm.mo = null; lenhMay = null; throw new Error('phản ứng sau lệnh hỏng (giả định)'); }
+      if (r && !huy && window.userconfig.openDrillingReactor !== false) r.created.push(...drill(r.created.filter(e => e instanceof Board)));
+      hm.mo = null; lenhMay = null;
+      if (r && (r.snap.length || r.created.length)) { if (huy) { for (const e of r.created) e.IsErase = true; r.undo(); } else pushHist(r); }
+      fireEnd(ten, [], r && !huy ? r.created.slice() : []); } };
   window.app = {
     Editor,
-    Database: Object.assign(new Database(), { ModelSpace: { get Entitys() { return ents; } }, hm }),
+    Database: Object.assign(new Database(), { ModelSpace: { get Entitys() { return ents; }, Append(e) { ents.push(e); if (hm.mo) hm.mo.created.push(e); return e.Id; } }, hm }),
     Viewer: { get isLayout() { return window.__MOCK_BO_CUC__ === 'an' ? undefined : !!window.__MOCK_BO_CUC__; },      // bản thật (đo 05/10/2026): app.Viewer.isLayout là true / false
       CameraControl: { Direction: new V3(0, 1, 0), LookAt(d) { this.Direction = new V3(d.x, d.y, d.z); } },      // bản vẽ mới mở: nhìn từ trước (0, 1, 0) — đã đo
       Renderer: { domElement: document.getElementById('cv') }, UpdateRender() {}, Width: 800, Height: 500, WorldToScreen(v) { v.x = v.x / 20; v.y = 400 - v.y / 20 - v.z / 40; v.z = 0; return v; } },
@@ -978,7 +1028,8 @@
   }
   window.__MOCK__ = { quenCH() { daDocCH.clear(); const mt = window.app.Database.MaterialTable; delete mt.CurFloorMtl; delete mt.CurWallMtl; }, gocSt, RoomRegion, RoomWallLine, RoomHolePolyline, RoomPillar, RoomGirder, Line, Circle, Polyline, Text, ents, history, userSelect(list) { selection = list.slice(); }, clickPoint(x, y, z) { Editor.InputEvent([x, y, z].join(',')); },
     // chuột rê tới (x, y, z) khi bảng đang hỏi điểm: Chenfeng thật gọi Callback của lời nhắc với điểm dưới chuột
-    reChuot(x, y, z) { if (state && state.kind === 'hoi') { state.cur = new V3(x, y, z || 0); if (state.o.Callback) state.o.Callback(state.cur); return true; } return false; }, Board, CylinderHole, HardwareCompositeEntity, endCbs, Tpl, TplHau, TplKho, StretchAction, V3, M4, nkSt, them(e) { ents.push(e); return e; } };
+    reChuot(x, y, z) { if (state && state.kind === 'hoi') { state.cur = new V3(x, y, z || 0); if (state.o.Callback) state.o.Callback(state.cur); return true; } return false; }, Board, CylinderHole, HardwareCompositeEntity, endCbs, Tpl, TplHau, TplKho, StretchAction, V3, M4, nkSt, them(e) { ents.push(e); return e; },
+    loi: { may: mayLenh, Board, LoaiTam: { 0: 'Layer', 1: 'Vertical', 2: 'Behind', Layer: 0, Vertical: 1, Behind: 2 } } };      // các tên xuất của mô-đun trang (bài thử phục vụ chúng ở /js/assets/*.js)
   // trang sản xuất (khung Order Splitting) báo "closeWindow" sau khi người dùng bấm 打开 → Chenfeng đóng hộp thoại
   window.addEventListener('message', e => { if (e.origin === 'https://sc.leye.site' && e.data && e.data.command === 'closeWindow') { const ov = document.querySelector('.mock-cd'); if (ov) ov.remove(); } });
   // người dùng bấm chuột trên vùng vẽ khi đang hỏi điểm = đặt tại (1000, -17.5, 0)

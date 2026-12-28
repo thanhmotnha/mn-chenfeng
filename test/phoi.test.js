@@ -38,7 +38,10 @@ async function chay() {
     const hoi = n => page.waitForFunction(k => (window.__MOCK_HOI__ || []).length >= k, n, { timeout: 8000 }), diem = async t => { await page.waitForTimeout(150); await page.evaluate(x => window.app.Editor.InputEvent(x), t); };
     ok(!(await page.evaluate(() => !!document.querySelector('#mncf-phoi'))), 'chưa bấm thì chưa dựng gì');
     if (await H.locator('.launch').isVisible()) await H.locator('.launch').click();
-    await H.locator('[data-act="phoi"]').click();
+    // (1.49.5) bấm Phối vách không được khoá trang: trước đó vân đá làm mờ TỪNG nét (gần hai nghìn lần lọc), trình duyệt vẽ bằng phần mềm (bộ kiểm này: swiftshader)
+    // đứng 18 giây tới 4 phút — anh Thanh gặp Chrome treo 28/12/2026. Đo thời gian đồng bộ của chính cú bấm.
+    const moMs = await page.evaluate(() => { const a = performance.now(); document.querySelector('#mncf-host').shadowRoot.querySelector('[data-act="phoi"]').click(); return Math.round(performance.now() - a); });
+    ok(moMs < 8000, 'bấm Phối vách: trang không đứng (dưới 8 giây kể cả khi vẽ bằng phần mềm)', moMs);
     ok(await U.locator('.khung').isVisible(), 'bấm Phối vách: mở màn hình'); ok(await U.locator('canvas').count() === 1, 'có hình 3D');
     if (process.env.CHUP) await page.screenshot({ path: process.env.CHUP + '-mo.png' });
     await U.locator('.m').nth(0).click(); await nut('Tủ cánh kính').click();

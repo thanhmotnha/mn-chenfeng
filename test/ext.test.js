@@ -238,7 +238,7 @@ async function chonBepExt(page, H, ma) {
     ok(/Đã vẽ xong — 47\/47 tấm/.test(await H.locator('.report .msg.ok').innerText()), 'báo cáo: 47/47 tấm đúng vị trí', await H.locator('.report').innerText());
     ok(rep.boards === 47 + 12 && rep.hw === 6, '47 tấm thiết kế + 12 tấm hộp ngăn kéo + 6 phụ kiện', rep);
     ok(JSON.stringify(rep.off) === '[5000,17.5,0]', 'toạ độ gõ = góc trái–trước–dưới của tủ (mặt cánh) → thùng dời (5000; 17,5; 0)', rep.off);
-    ok(rep.old === 0 && rep.wrongType === 0, 'đã đổi kiểu khoan cũ 三合一 → Cam3Tp và ghi lại drillType', rep);
+    ok(rep.old === 0 && rep.wrongType === 0, 'đã đổi kiểu khoan cũ 三合一 → Cam12 (1.47.0: kiểu của thùng) và ghi lại drillType', rep);
     ok(rep.steps === 5, '5 bước hoàn tác (nhập tấm + thêm mẫu ngăn kéo / suốt treo + khoan lại + gom module + 1.36.4: đặt dày đáy hộp ngăn kéo 5 → dày hậu) — nút Hoàn tác lùi đủ cả 5', rep.steps);
     /* --- tủ vẽ xong là module tham số gốc của Chenfeng --- */
     const mod = await page.evaluate(() => { const D = window.MNCFDriver, bs = D.all().filter(D.isBoard), tag = bs.filter(D.tagOf), T = tag[0].Template && tag[0].Template.Object;
@@ -255,7 +255,7 @@ async function chonBepExt(page, H, ma) {
     // hậu chuẩn xưởng: 4 tấm 6 li nằm sau thùng (y 574…580 + độ dời 17,5), không có lỗ khoan nào
     ok(JSON.stringify(rep.hau) === JSON.stringify([[6, 5051, 6000, 591.5, 597.5, 51, 2199], [6, 6000, 6949, 591.5, 597.5, 51, 2199], [6, 5051, 6000, 591.5, 597.5, 2201, 2749], [6, 6000, 6949, 591.5, 597.5, 2201, 2749]]) && rep.loHau === 0, 'hậu 6 li phủ sau lưng thùng: đúng chỗ, không lỗ khoan', [rep.hau, rep.loHau]);
     ok(!/tấm hậu/.test(await H.locator('.report').innerText()), 'hậu không có lỗ → báo cáo không nhắc gì tới hậu');
-    ok(/Đã sửa kiểu khoan cho 10 tấm ngăn kéo/.test(await H.locator('.report').innerText()) && /đã đổi sang Cam3Tp/.test(await H.locator('.report .msg.note[title*="kiểu khoan"]').first().getAttribute('title')), 'báo cáo nêu việc đổi kiểu khoan của mẫu (chi tiết ở title)');
+    ok(/Đã sửa kiểu khoan cho 10 tấm ngăn kéo/.test(await H.locator('.report').innerText()) && /đã đổi sang Cam12/.test(await H.locator('.report .msg.note[title*="kiểu khoan"]').first().getAttribute('title')), 'báo cáo nêu việc đổi kiểu khoan của mẫu (chi tiết ở title)');
     ok((await page.evaluate(() => window.__MOCK_ZOOM__)) >= 1, 'vẽ xong gọi xem toàn bộ');
 
     // bản 1.15: trang giả lập không có lệnh gốc của Chenfeng → bảng tự vẽ theo cách nhập tấm (không báo lỗi)

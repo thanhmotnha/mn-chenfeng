@@ -400,13 +400,40 @@
     // va chạm giữa mọi tấm vừa vẽ (tấm mỏng ăn rãnh ≤ 9 mm vào tấm bên cạnh là đúng cấu tạo).
     // Hai tấm của CÙNG một mẫu không tính: mẫu tự chịu cấu tạo bên trong của nó (vd vách chia ô của ngăn kéo chia ô lồng mộng vào nhau).
     const mauCua = b => { try { let o = b.Template && b.Template.Object, n = 0; while (o && o.Parent && o.Parent.Object && n++ < 40) o = o.Parent.Object; return o || null; } catch (e) { return null; } };
-    const bx = boards.map(b => ({ b, x: D.boxOf(b), t: b.Thickness, m: mauCua(b) }));
+    // (1.49.0) tấm NẰM NGHIÊNG (nóc dốc tủ gầm cầu thang): hộp bao của nó trùm lên các tấm nằm dưới → xét bằng hình thật trong mặt cắt vuông góc với cạnh nằm ngang của tấm.
+    // Đo trên bản thật 26/12/2026: OBB.ocs có ba cột là ba trục của tấm (đã quay), halfSizes là nửa cỡ theo từng trục, center là tâm tấm.
+    // matCat: null = tấm thẳng trục (xét bằng hộp bao như cũ) · { khong } = nghiêng kiểu bảng không xét được · { i, c, u, hu, hn } = hình chữ nhật trong mặt cắt (trục i, z).
+    const matCat = b => {
+      let ob = null; try { ob = b.OBB; } catch (e) { ob = null; }
+      const el = ob && ob.ocs && ob.ocs.elements, hs = ob && ob.halfSizes, c = ob && ob.center;
+      if (!el || !hs || !c) return null;
+      const ax = [[el[0], el[1], el[2]], [el[4], el[5], el[6]], [el[8], el[9], el[10]]], h3 = [hs.x, hs.y, hs.z];
+      if (ax.some(a => Math.abs(Math.abs(a[2]) - 1) < 1e-4)) return null;
+      const ng = ax.findIndex(a => Math.abs(a[2]) < 1e-4);
+      const i = ng < 0 ? -1 : Math.abs(Math.abs(ax[ng][1]) - 1) < 1e-4 ? 0 : Math.abs(Math.abs(ax[ng][0]) - 1) < 1e-4 ? 1 : -1;
+      if (i < 0) return { khong: true };
+      const k = (ng + 1) % 3, n = (ng + 2) % 3, cc = [c.x, c.y, c.z];
+      return { i, c: [cc[i], cc[2]], u: [ax[k][i], ax[k][2]], hu: h3[k], hn: h3[n] };
+    };
+    const hinhHop = (x, i) => ({ c: [(x[2 * i] + x[2 * i + 1]) / 2, (x[4] + x[5]) / 2], u: [1, 0], hu: (x[2 * i + 1] - x[2 * i]) / 2, hn: (x[5] - x[4]) / 2 });
+    /** Độ lấn của hai tấm khi ít nhất một tấm nằm nghiêng; null = không xét được. */
+    const lanXien = (P, Q) => {
+      if ((P.mc && P.mc.khong) || (Q.mc && Q.mc.khong) || (P.mc && Q.mc && P.mc.i !== Q.mc.i)) return null;
+      const i = (P.mc || Q.mc).i;
+      return Core.chongXien(P.mc || hinhHop(P.x, i), Q.mc || hinhHop(Q.x, i));
+    };
+    const bx = boards.map(b => ({ b, x: D.boxOf(b), t: b.Thickness, m: mauCua(b), mc: matCat(b) }));
     const collide = [];
     let trongMau = 0;
     for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
       const p = bx[i].x, q = bx[j].x;
       const d = [Math.min(p[1], q[1]) - Math.max(p[0], q[0]), Math.min(p[3], q[3]) - Math.max(p[2], q[2]), Math.min(p[5], q[5]) - Math.max(p[4], q[4])];
       if (d[0] <= 0.011 || d[1] <= 0.011 || d[2] <= 0.011) continue;
+      if (bx[i].mc || bx[j].mc) {      // (1.49.0) có tấm nằm nghiêng: hộp bao chồng chưa phải là đè — chạm tới 0,05 là đặt sát (nóc dốc đặt lên đầu hồi / vách)
+        const lan = lanXien(bx[i], bx[j]);
+        if (lan !== null && lan > 0.05) collide.push(`${bx[i].b.Name} × ${bx[j].b.Name} (tấm nằm nghiêng, lấn ${r2(lan)})`);
+        continue;
+      }
       if (Math.min(bx[i].t, bx[j].t) <= 9.5 && Math.min(...d) <= 9) continue;
       if (bx[i].m && bx[i].m === bx[j].m) { trongMau++; continue; }
       if (trongKhoet(bx[i].b, p, q) || trongKhoet(bx[j].b, p, q)) continue;      // phần chồng nằm gọn trong góc đã khoét của tấm khấu cột
@@ -693,6 +720,59 @@
   };
   D.suaDayNK = suaDayNK;
 
+  /* (bản 1.49.2) PHÔI THẲNG của tấm vẽ cong (chân cong của kệ bo cong): ghi ba ô kích thước tách đơn 拆单高 / 拆单宽 / 拆单厚 vào tấm vừa vẽ.
+   * Cổng nhập tấm của Chenfeng không đọc ba ô này (đọc mã 27/12/2026). Gán BoardProcessOption trong một lệnh thì giữ được và hoàn tác được — thử trên bản thật 27/12/2026:
+   * tấm Chân cong nhận "100" / "862" / "17.5", lịch sử thêm đúng một bước. Trang sản xuất đọc ba ô này (GetSpiteSize); thiếu thì tấm ra bảng cắt với bề dày bằng chiều cao chân. */
+  const datPhoi = (added, M, offset) => {
+    const kq = { dem: 0, hong: [], bao: '' }, can = M.parts.filter(p => p.phoi);
+    if (!can.length) return kq;
+    const g = v => String(v).replace('.', ','), dung = new Set();
+    let mo = false;
+    try { const h = hm(); if (h && typeof h.StartCmd === 'function' && typeof h.EndCmd === 'function') { h.StartCmd('MNCF_PHOI'); mo = true; } } catch (e) { mo = false; }
+    for (const p of can) {
+      const want = [p.x0 + offset[0], p.x1 + offset[0], p.y0 + offset[1], p.y1 + offset[1], p.z0 + offset[2], p.z1 + offset[2]], so = [p.phoi.rong, p.phoi.dai, p.phoi.day].map(v => String(r2(v)));
+      const e = added.find(x => x && !x.IsErase && D.isBoard(x) && !dung.has(x) && near(D.boxOf(x), want, 0.25));
+      let ok = false;
+      if (e) {
+        dung.add(e);
+        try { e.BoardProcessOption = Object.assign({}, e.BoardProcessOption, { spliteHeight: so[0], spliteWidth: so[1], spliteThickness: so[2] }); const o = e.BoardProcessOption; ok = String(o.spliteHeight) === so[0] && String(o.spliteWidth) === so[1] && String(o.spliteThickness) === so[2]; }
+        catch (er) { ok = false; }
+      }
+      if (ok) kq.dem++; else kq.hong.push({ ten: p.ten, so: [p.phoi.rong, p.phoi.dai, p.phoi.day] });
+    }
+    if (mo) { try { hm().EndCmd(); } catch (e) { /* bỏ qua */ } }
+    if (kq.hong.length) kq.bao = `Chưa điền được kích thước tách đơn cho ${kq.hong.map(h => `${h.ten} (cao ${g(h.so[0])}, rộng ${g(h.so[1])}, dày ${g(h.so[2])})`).join('; ')} — bấm đúp tấm trong Chenfeng và điền ba ô đó trước khi xuất ván, không thì bảng cắt lấy hình cong làm phôi.`;
+    return kq;
+  };
+  D.datPhoi = datPhoi;
+
+  /* (bản 1.49.3) RÃNH ĐÈN: sau khi vẽ, soát từng tấm có rãnh đèn — rãnh có lên tấm không, Chenfeng có bỏ bớt cam không.
+   * Đo trên bản thật 27/12/2026: rãnh đi theo `Holes` thành `e.grooves` (sâu = Thickness, bán kính dao 3, đúng mặt dưới tấm nằm). Rãnh CHẠM chén cam (kể cả cam ở mặt kia mà
+   * đáy rãnh ăn tới) thì Chenfeng lặng lẽ BỎ cam đó: đợt 765 có rãnh 44…56 chạy suốt chỉ còn 2 trên 4 cam; rãnh 29…41 và 59…71 thì đủ 4. Lõi đã né (rãnh dừng trước đầu tấm) — đây là lưới đỡ. */
+  const soatRanhDen = (added, M, offset) => {
+    const kq = { tam: 0, thieu_ranh: [], thieu_cam: [], bao: '' }, can = M.parts.filter(p => p.den);
+    if (!can.length) return kq;
+    const dung = new Set(), ten = p => `${p.ten}${p.khoang >= 0 ? ' khoang ' + (p.khoang + 1) : ''}`;
+    let holes = [];
+    try { holes = D.all().filter(e => D.isHole(e)); } catch (e) { holes = []; }
+    const coHinh = holes.some(h => +h.Radius > 0);      // trang giả lập kiểu đếm lỗ không có hình học lỗ: không đếm cam được
+    for (const p of can) {
+      const want = [p.x0 + offset[0], p.x1 + offset[0], p.y0 + offset[1], p.y1 + offset[1], p.z0 + offset[2], p.z1 + offset[2]];
+      const e = added.find(x => x && !x.IsErase && D.isBoard(x) && !dung.has(x) && near(D.boxOf(x), want, 0.25));
+      if (!e) { kq.thieu_ranh.push(ten(p)); continue; }
+      dung.add(e); kq.tam++;
+      let n = -1; try { n = Array.isArray(e.grooves) ? e.grooves.length : -1; } catch (er) { n = -1; }
+      if (n >= 0 && n < (p.holes || []).filter(h => h.kieu === 'ranh').length) kq.thieu_ranh.push(ten(p));
+      if (coHinh && p.den.cam > 0) { const c = holes.filter(h => idOf(h.MId) === e && Math.abs(+h.Radius - 6) < 0.6).length; if (c < p.den.cam) kq.thieu_cam.push(`${ten(p)} (còn ${c} trên ${p.den.cam} cam)`); }
+    }
+    const bao = [];
+    if (kq.thieu_ranh.length) bao.push(`Chenfeng chưa soi rãnh đèn ở ${kq.thieu_ranh.join(', ')} — bấm đúp tấm, kiểm tra mục 造型 rồi vẽ rãnh tay nếu thiếu.`);
+    if (kq.thieu_cam.length) bao.push(`Rãnh đèn đụng lỗ cam nên Chenfeng đã bỏ bớt cam ở ${kq.thieu_cam.join(', ')} — đặt rãnh gần mép trước hơn hoặc chọn rãnh dừng trước đầu tấm rồi vẽ lại.`);
+    kq.bao = bao.join(' ');
+    return kq;
+  };
+  D.soatRanhDen = soatRanhDen;
+
   const drawImpl = async (spec, opt) => {
     opt = Object.assign({ onStatus() {} }, opt || {});
     opt.onStatus = guard(opt.onStatus);
@@ -752,6 +832,10 @@
     if (tm.ban) warnings.push(BAO_BAN);
     const dd = suaDayNK(tm.added, M.spec, opt);      // (1.36.4) đáy hộp ngăn kéo của mẫu mỏng hơn hậu → đặt lại bề dày (lưới đỡ)
     if (dd.bao) warnings.push(dd.bao);
+    const ph = datPhoi(added, M, offset);      // (1.49.2) chân cong: ghi phôi thẳng vào ba ô kích thước tách đơn
+    if (ph.bao) warnings.push(ph.bao);
+    const rd = soatRanhDen(added, M, offset);      // (1.49.3) rãnh đèn: rãnh có lên tấm không, cam có bị Chenfeng bỏ không
+    if (rd.bao) warnings.push(rd.bao);
     const dl = opt.bo ? null : doLoiSauVe(added, errors, { dai: M.spec.van.kho_dai, rong: M.spec.van.kho_rong }, Core.dayCoCua(M));      // (1.34) vẽ cả dãy bếp: dò lỗi MỘT lần cuối dãy (D.veDay)
     opt.onStatus('Xong.');
     const h1 = hmMark();
@@ -759,7 +843,7 @@
     if (h0 && h1 && h1.i > h0.i && h1.i - h0.i <= 6 + tm.so_lenh) steps = h1.i - h0.i;
     D.last = { M, added, offset, steps, mark: h1, id }; nhoVanRieng(M, id);
     return { ok: errors.length === 0, giai_doan: 'xong', id, errors, warnings, notes: M.notes, offset, goc: offset.map((x, i) => r2(x + cf.base[i])), kiem_tra: v, do_loi: dl, sua_khoan: fix, so_buoc_hoan_tac: steps, module: mod, kich: Core.heSo(M.spec).kich, tom_tat: Core.summary(M),
-      mau_thieu: gonMauThieu(tm), mau_doi: tm.doi_ma, day_nk: { dem: dd.dem, hong: dd.hong.length }, ...(tm.ban ? { ban: true } : {}) };
+      mau_thieu: gonMauThieu(tm), mau_doi: tm.doi_ma, day_nk: { dem: dd.dem, hong: dd.hong.length }, phoi: { dem: ph.dem, hong: ph.hong.length }, ranh_den: { tam: rd.tam, thieu_ranh: rd.thieu_ranh.length, thieu_cam: rd.thieu_cam.length }, ...(tm.ban ? { ban: true } : {}) };
   };
 
   /* ------------------------------------------------------------------ *
@@ -3974,6 +4058,120 @@
   };
 
   /* ------------------------------------------------------------------ *
+   * LÕI CHENFENG QUA MÔ-ĐUN CỦA TRANG (bản 1.47.0 — đọc mã + đo trên Chenfeng bản 20261222, 26/12/2026).
+   * Chenfeng đã bỏ webpack: trang nạp mô-đun ES (một tệp vào nhỏ `script type=module`, các gói lớn khai bằng `link rel=modulepreload`),
+   * nên đường webpack của D.thamDoLoi không còn thấy sổ lệnh. `import()` lại ĐÚNG địa chỉ một mô-đun trang đã nạp thì trình duyệt trả chính
+   * mô-đun đang chạy — không tải lại, không chạy lại (đã kiểm: lớp tấm lấy ra trùng lớp của tấm đang có trong bản vẽ; 16 tệp mất 2 ms).
+   * Chỉ lấy tệp vào + các tệp modulepreload, cùng thư mục với tệp vào, GIỮ NGUYÊN địa chỉ (khác một ký tự là thành mô-đun khác và mã chạy lại lần hai).
+   * Không đụng script thường, script của worker, tệp ngoài thư mục đó. Tên xuất bị rút gọn và đổi theo từng bản → tìm theo HÌNH DẠNG:
+   *   bộ máy lệnh = đối tượng có ExecCommand + CommandStart + CommandEnd; lớp tấm = lớp tự có hàm tĩnh CreateBoard; bảng loại tấm = { Layer: 0, Vertical: 1, Behind: 2 }.
+   * Chỉ ĐỌC: không gọi hàm nào của Chenfeng. Không thấy thì trả các ô null — nơi gọi phải có đường lùi.
+   * ------------------------------------------------------------------ */
+  D.tepLoi = () => {
+    const ra = [];
+    try {
+      const doc = root.document, vao = [...doc.querySelectorAll('script[type="module"][src]')].map(x => x.src).filter(Boolean);
+      if (!vao.length) return ra;
+      const goc = new URL('.', vao[0]).href;
+      const them = u => { try { if (typeof u === 'string' && u.startsWith(goc) && /\.js$/.test(new URL(u).pathname) && !ra.includes(u)) ra.push(u); } catch (e) { /* bỏ qua */ } };
+      vao.forEach(them);
+      for (const l of doc.querySelectorAll('link[rel~="modulepreload"][href]')) them(l.href);
+    } catch (e) { /* bỏ qua */ }
+    return ra;
+  };
+  let loiCF = null;
+  D.loiCF = async (opt) => {
+    if (loiCF && !(opt && opt.lai)) return loiCF;
+    const kq = { may: null, Board: null, LoaiTam: null, tep: D.tepLoi(), mo_dun: [], loi: [] };
+    for (const u of kq.tep) {
+      let m = null;
+      try { m = await import(u); } catch (e) { kq.loi.push(String(e && e.message || e).slice(0, 120)); continue; }
+      kq.mo_dun.push(m);
+      let ks = []; try { ks = Object.keys(m); } catch (e) { ks = []; }
+      for (const k of ks) {
+        let v; try { v = m[k]; } catch (e) { continue; }
+        if (!v) continue;
+        try {
+          if (typeof v === 'function') { if (!kq.Board && Object.prototype.hasOwnProperty.call(v, 'CreateBoard') && typeof v.CreateBoard === 'function') kq.Board = v; }
+          else if (typeof v === 'object') {
+            if (!kq.may && typeof v.ExecCommand === 'function' && typeof v.CommandStart === 'function' && typeof v.CommandEnd === 'function') kq.may = v;
+            else if (!kq.LoaiTam && v.Layer === 0 && v.Vertical === 1 && v.Behind === 2) kq.LoaiTam = v;
+          }
+        } catch (e) { /* tên xuất không đọc được: bỏ qua */ }
+      }
+    }
+    if (kq.may && kq.Board) loiCF = kq;      // chưa đủ thì lần sau dò lại (trang có thể chưa nạp xong)
+    return kq;
+  };
+
+  /**
+   * TẠO TẤM TRỰC TIẾP (bản 1.47.0): gọi thẳng hàm tạo tấm của Chenfeng — không mở hộp thông số, không rê chuột, không cần cửa sổ đang hiện.
+   * Cả lô nằm trong MỘT lệnh: một bước hoàn tác; phản ứng sau lệnh của Chenfeng (tự khoan với tấm chạm vào, khi cài đặt tự khoan đang bật) chạy một lần.
+   * Đo trên Chenfeng thật 26/12/2026: một đợt 1165 × 557 × 17,5 đặt vào thùng mất 7 ms, đúng chỗ tới 0,1, Chenfeng tự khoan 12 lỗ; UNDO gỡ cả tấm lẫn lỗ.
+   * GIỚI HẠN: chỉ tấm chữ nhật thẳng trục; tấm KHÔNG nằm trong mẫu có tham số (kéo giãn tủ thì không co theo), không tự xẻ rãnh hậu
+   *   → dùng cho tấm cố định; thùng cần co giãn, bản lề, ray vẫn đi lệnh gốc / cổng nhập.
+   * @param ds  [{ ten, kieu: 0 nằm | 1 đứng | 2 hậu (dựng, mặt ra trước), hop: [x0, x1, y0, y1, z0, z1], khoan?: tên kiểu khoan | [4 tên], thuoc?: các ô ghi đè lên thuộc tính gia công }]
+   * @param opt { mau: một tấm có sẵn — chép thuộc tính gia công của nó làm gốc (cùng phòng, cùng tủ, cùng dán cạnh), ten_lenh }
+   * @returns { ok, tam, lo, so_lo, tu_khoan, ms } hoặc { ok: false, ly_do, loi } — hỏng TRƯỚC khi mở lệnh thì bản vẽ chưa bị đụng tới.
+   */
+  D.taoTam = async (ds, opt) => {
+    opt = opt || {};
+    const bay = () => { try { return root.performance.now(); } catch (e) { return Date.now(); } }, t0 = bay();
+    const hong = (ly_do, loi) => ({ ok: false, ly_do, loi, tam: [], lo: [], so_lo: 0 });
+    if (!Array.isArray(ds) || !ds.length) return hong('khong_co_tam', 'Không có tấm nào để tạo.');
+    if (!D.available()) return hong('khong_chenfeng', 'Không thấy Chenfeng trong trang này.');
+    if (!D.editing()) return hong('khong_ban_ve', 'Chenfeng chưa ở màn hình vẽ — mở bản vẽ rồi làm lại.');
+    const L = await D.loiCF(), MS = root.app.Database.ModelSpace;
+    if (!L.may || !L.Board || !MS || typeof MS.Append !== 'function') return hong('khong_thay_loi', 'Chưa tìm được hàm tạo tấm của Chenfeng trong trang này (Chenfeng đổi cách đóng gói?) — vẽ theo cách cũ.');
+    if (D.busy() || D.dangLenhTre()) return hong('ban', 'Chenfeng đang chạy dở một lệnh — chờ lệnh đó xong (hoặc bấm Esc trong Chenfeng) rồi làm lại.');
+    const hopLe = new Set(D.drillTypes());
+    const CANH = [h => [h[1] - h[0], h[3] - h[2], h[5] - h[4]], h => [h[5] - h[4], h[3] - h[2], h[1] - h[0]], h => [h[5] - h[4], h[1] - h[0], h[3] - h[2]]];      // [dài, rộng, dày] theo loại tấm — đã đo trên bản thật
+    const chep = o => { const r = {}; for (const k of Object.keys(o || {})) r[k] = Array.isArray(o[k]) ? o[k].map(x => Array.isArray(x) ? x.slice() : x) : o[k]; return r; };
+    const tam = [];
+    for (let i = 0; i < ds.length; i++) {
+      const t = ds[i] || {}, k = Number(t.kieu), h = t.hop, ten = String(t.ten || `tấm ${i + 1}`);
+      if (!(k === 0 || k === 1 || k === 2) || !Array.isArray(h) || h.length !== 6 || !h.every(v => typeof v === 'number' && isFinite(v))) return hong('so_lieu', `"${ten}": thiếu loại tấm hoặc hộp [x0, x1, y0, y1, z0, z1].`);
+      const [dai, rong, day] = CANH[k](h);
+      if (!(dai > 0.01 && rong > 0.01 && day > 0.01)) return hong('so_lieu', `"${ten}": kích thước phải lớn hơn 0 (${[dai, rong, day].map(r2).join(' × ')}).`);
+      let kh = null;
+      if (t.khoan !== undefined && t.khoan !== null) {
+        kh = Array.isArray(t.khoan) ? t.khoan.map(String) : [0, 1, 2, 3].map(() => String(t.khoan));
+        if (kh.length !== 4) return hong('so_lieu', `"${ten}": kiểu khoan phải là một tên hoặc đủ bốn cạnh.`);
+        const la = kh.find(x => x !== Core.KHONG_KHOAN && hopLe.size && !hopLe.has(x));
+        if (la !== undefined) return hong('kieu_khoan', `"${ten}": kiểu khoan "${la}" không có trong cấu hình khoan của Chenfeng (${[...hopLe].join(', ')}).`);
+      }
+      let b = null;
+      try {
+        b = L.Board.CreateBoard(dai, rong, day, k);
+        if (t.ten) b.Name = String(t.ten);
+        const o = Object.assign(chep((opt.mau && opt.mau.BoardProcessOption) || b.BoardProcessOption), chep(t.thuoc));
+        if (kh) { o.highDrill = kh.slice(); if (new Set(kh).size === 1 && kh[0] !== Core.KHONG_KHOAN) o.drillType = kh[0]; }
+        b.BoardProcessOption = o;
+        const bb = b.BoundingBox, P = b.Position.clone();
+        P.x += h[0] - bb.min.x; P.y += h[2] - bb.min.y; P.z += h[4] - bb.min.z;
+        b.Position = P;
+      } catch (e) { return hong('tao_tam', `"${ten}": Chenfeng không tạo được tấm (${String(e && e.message || e).slice(0, 120)}).`); }
+      const x = D.boxOf(b);
+      if (x.some((v, j) => !(Math.abs(v - h[j]) <= 0.05))) return hong('lech_hinh', `"${ten}": tấm Chenfeng tạo ra không đúng hộp cần vẽ (${x.join(', ')} thay vì ${h.map(r2).join(', ')}) — Chenfeng đã đổi cách dựng tấm; vẽ theo cách cũ.`);
+      tam.push(b);
+    }
+    const truoc = new Set(MS.Entitys);
+    let mo = false; try { mo = L.may.CommandStart(opt.ten_lenh || 'Một Nhà: tạo tấm') === true; } catch (e) { mo = false; }
+    if (!mo) return hong('ban', 'Chenfeng đang bận một lệnh khác — chờ lệnh đó xong rồi làm lại.');
+    let xong = false, loi = null, loiKet = null;
+    try { for (const b of tam) MS.Append(b); xong = true; }
+    catch (e) { loi = e; }
+    finally { try { await L.may.CommandEnd(!xong); } catch (e) { loiKet = e; } }      // CommandEnd(true): Chenfeng tự hoàn tác những gì vừa thêm
+    const tin = e => String(e && e.message || e).slice(0, 120);
+    if (!xong) return hong('them_tam', `Chenfeng không nhận tấm mới (${tin(loi)}) — đã bỏ cả lô.`);
+    const moi = MS.Entitys.filter(e => e && !e.IsErase && !truoc.has(e)), lo = moi.filter(D.isHole);
+    let tuKhoan = true; try { tuKhoan = root.userconfig.openDrillingReactor !== false; } catch (e) { tuKhoan = true; }
+    const kq = { ok: !loiKet, tam, lo, so_lo: lo.length, tu_khoan: tuKhoan, ms: Math.round(bay() - t0) };
+    if (loiKet) { kq.ly_do = 'ket_lenh'; kq.loi = `Tấm đã vào bản vẽ nhưng Chenfeng báo lỗi lúc kết lệnh (${tin(loiKet)}). Nếu Chenfeng báo lệnh đang bận thì bấm Ctrl+Alt+E trong Chenfeng để kết lệnh, rồi kiểm lại lỗ khoan.`; }
+    return kq;
+  };
+
+  /* ------------------------------------------------------------------ *
    * THĂM DÒ LÕI CHENFENG (bản 1.29.1 — anh Thanh 07/10/2026: "lâu dài bảng gọi thẳng vào phần lõi của Chenfeng thay vì giả bấm hộp và rê chuột"; "lõi thì ít sửa đổi lắm").
    * Chỉ ĐỌC: gom MÃ NGUỒN (Function.prototype.toString) của các lớp lệnh vẽ tấm / mẫu / dò khoảng trống / hộp thông số của Chenfeng thành một tệp chữ để người dùng gửi cho Claude
    * (máy làm việc của Claude không vào được cfcad.cn). Không đọc dữ liệu bản vẽ, không đọc phiên đăng nhập / localStorage, không gọi hàm nào của Chenfeng ngoài toString.
@@ -4035,6 +4233,15 @@
         if (typeof ex === 'object' || typeof ex === 'function') { let ks = []; try { ks = Object.keys(ex); } catch (e) { ks = []; } for (const k of ks.slice(0, 500)) { let v; try { v = ex[k]; } catch (e) { continue; } if (typeof v === 'function') them(v); else if (v && typeof v === 'object') quaDT(v, 0); } }
       }
     } catch (e) { nguon.loi_webpack = String(e && e.message || e); }
+    // (1b) mô-đun ES của trang (bản 1.47.0 — Chenfeng đóng gói kiểu Vite): D.thamDoLoiMoi nạp sẵn (D.loiCF) rồi đưa vào opt.mo_dun
+    nguon.mo_dun = 0;
+    try {
+      for (const m of (opt.mo_dun || [])) {
+        nguon.mo_dun++;
+        let ks = []; try { ks = Object.keys(m); } catch (e) { ks = []; }
+        for (const k of ks.slice(0, 5000)) { let v; try { v = m[k]; } catch (e) { continue; } if (typeof v === 'function') them(v); else if (v && typeof v === 'object') { try { if (v.constructor && v.constructor !== Object) them(v.constructor); } catch (e) { /* bỏ qua */ } quaDT(v, 0); } }
+      }
+    } catch (e) { nguon.loi_mo_dun = String(e && e.message || e); }
     // (2) đối tượng đang có
     try { const app = root.app; if (app) { quaDT(app, 1); try { quaDT(app.Editor, 1); } catch (e) { /* bỏ qua */ } } } catch (e) { /* bỏ qua */ }
     try { for (const e of D.all().slice(0, 400)) { try { const T = e.Template && e.Template.Object; if (T && T.constructor) them(T.constructor, true); if (e.constructor) them(e.constructor, true); } catch (er) { /* bỏ qua */ } } } catch (e) { /* bỏ qua */ }
@@ -4042,7 +4249,7 @@
     const toiDa = opt.toi_da || 8e6, motLop = 300000, ra = [];
     let tong = 0;
     const sc = []; try { for (const s of root.document.scripts) if (s.src) sc.push(s.src.replace(/[?#].*$/, '')); } catch (e) { /* bỏ qua */ }
-    ra.push(`// Một Nhà — thăm dò lõi Chenfeng (chỉ mã nguồn các lớp, không có dữ liệu bản vẽ / tài khoản)\n// ${new Date().toISOString()} · bảng ${Core.VERSION}\n// script: ${sc.join(' ')}\n// webpack: ${nguon.webpack || 'không thấy'} · ${nguon.so_module} module · ${lop.size} lớp`);
+    ra.push(`// Một Nhà — thăm dò lõi Chenfeng (chỉ mã nguồn các lớp, không có dữ liệu bản vẽ / tài khoản)\n// ${new Date().toISOString()} · bảng ${Core.VERSION}\n// script: ${sc.join(' ')}\n// webpack: ${nguon.webpack || 'không thấy'} · ${nguon.so_module} module · mô-đun trang: ${nguon.mo_dun} tệp · ${lop.size} lớp`);
     for (const r of dangKy) ra.push(`\n// ==== SỔ ĐĂNG KÝ LỆNH (${r.ds.length}) ====\n${r.ds.join('\n')}`);
     ra.push(`\n// ==== DANH SÁCH LỚP ====\n${[...lop.keys()].join('\n')}`);
     for (const [n, f] of lop) {
@@ -4052,6 +4259,11 @@
       tong += t.length; ra.push(`\n// ==== ${n} ====\n${t}`);
     }
     return { noi_dung: ra.join('\n'), so_lop: lop.size, nguon, ten: [...lop.keys()], so_lenh: dangKy.reduce((a, r) => a + r.ds.length, 0) };
+  };
+  /** Như D.thamDoLoi, có thêm các mô-đun ES của trang (bản 1.47.0) — không thấy mô-đun nào thì ra đúng kết quả cũ. */
+  D.thamDoLoiMoi = async (opt) => {
+    let md = []; try { md = (await D.loiCF({ lai: true })).mo_dun; } catch (e) { md = []; }
+    return D.thamDoLoi(Object.assign({}, opt || {}, { mo_dun: md }));
   };
   D.CH.am_cach = 2000;
   let giu = 0, dangGiu = false;
