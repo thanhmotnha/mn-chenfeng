@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Một Nhà · Vẽ tủ vào Chenfeng
 // @namespace    https://motnha.vn/
-// @version      1.46.1
+// @version      1.46.2
 // @description  Nhập thông số tủ, kéo chia đợt trên hình, đặt ngăn kéo / suốt treo → tự vẽ thùng, hậu, phào, chân, cánh, ngăn kéo, suốt treo vào Chenfeng WebCAD. Chenfeng tự khoan lỗ.
 // @match        https://cfcad.cn/*
 // @match        https://www.cfcad.cn/*
@@ -13,7 +13,7 @@
 // @updateURL    https://raw.githubusercontent.com/thanhmotnha/mn-chenfeng/main/dist/mn-chenfeng.user.js
 // @downloadURL  https://raw.githubusercontent.com/thanhmotnha/mn-chenfeng/main/dist/mn-chenfeng.user.js
 // ==/UserScript==
-/* Một Nhà · Vẽ tủ vào Chenfeng — v1.46.1 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
+/* Một Nhà · Vẽ tủ vào Chenfeng — v1.46.2 — bản gộp (lõi + phòng + nạp DXF + dịch ghi chú + điều khiển + giao diện) */
 ;(function(){
 /*!
  * mncf-core.js — Một Nhà · Vẽ tủ vào Chenfeng
@@ -29,7 +29,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.46.1';
+  const VERSION = '1.46.2';
   const TAM_MAT_NOC = 1700;      // (1.42.1) món cao tới đây thì nhìn thấy mặt trên của nóc [CĐ]
   const TOL = 0.011;
   const rn = (v, d = 3) => { const k = Math.pow(10, d); return Math.round((v + Number.EPSILON) * k) / k; };
@@ -19688,7 +19688,8 @@ button{font:inherit;color:inherit}.hai{display:grid;grid-template-columns:1fr 1f
     const ng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
     function vai(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t }
     const anhGo = ([, a, b, d]) => vai(1024, 1024, (g, w, h) => { const r = ng(11); g.fillStyle = a; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const x = r() * w, am = 2 + r() * 8, f = 300 + r() * 500, o = r() * 6; g.strokeStyle = r() > 0.45 ? b : d; g.globalAlpha = 0.05 + r() * 0.16; g.lineWidth = 0.6 + r() * r() * 7; g.beginPath(); for (let y = 0; y <= h; y += 32) g.lineTo(x + Math.sin(y / f + o) * am, y); g.stroke() } })
-    const anhDa = vai(1024, 1024, (g, w, h) => { const r = ng(5); g.fillStyle = '#e9e3da'; g.fillRect(0, 0, w, h); const van = (x, y, a, n, day, mo, sau) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(a) * 12, Y = y + Math.sin(a) * 12; g.strokeStyle = `rgba(148,118,88,${mo * (0.5 + r() * 0.5)})`; g.lineWidth = day * (0.5 + r()); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); x = X; y = Y; a += (r() - 0.5) * 0.55; if (sau && r() < 0.045) van(x, y, a + (r() > 0.5 ? 0.8 : -0.8), n * 0.45, day * 0.55, mo * 0.7, sau - 1) } }; g.filter = 'blur(16px)'; for (let i = 0; i < 5; i++) van(r() * w, -20, 0.9 + r() * 0.7, 120, 44, 0.09, 0); g.filter = 'blur(.7px)'; for (let i = 0; i < 6; i++) van(r() * w * 1.1 - 80, -20, 0.8 + r() * 0.8, 130, 2.6, 0.55, 2) })
+    const anhDa = vai(1024, 1024, (g, w, h) => { const r = ng(5); g.fillStyle = '#e9e3da'; g.fillRect(0, 0, w, h); const G0 = g, lop = (mo, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; g = c.getContext('2d'); f(); g = G0; g.filter = `blur(${mo}px)`; g.drawImage(c, 0, 0); g.filter = 'none' }   // vẽ hết nét rồi mới làm mờ một lần: làm mờ từng nét thì máy không có card đồ họa đứng hàng chục giây
+      const van = (x, y, a, n, day, mo, sau) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(a) * 12, Y = y + Math.sin(a) * 12; g.strokeStyle = `rgba(148,118,88,${mo * (0.5 + r() * 0.5)})`; g.lineWidth = day * (0.5 + r()); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); x = X; y = Y; a += (r() - 0.5) * 0.55; if (sau && r() < 0.045) van(x, y, a + (r() > 0.5 ? 0.8 : -0.8), n * 0.45, day * 0.55, mo * 0.7, sau - 1) } }; lop(16, () => { for (let i = 0; i < 5; i++) van(r() * w, -20, 0.9 + r() * 0.7, 120, 44, 0.09, 0) }); lop(0.7, () => { for (let i = 0; i < 6; i++) van(r() * w * 1.1 - 80, -20, 0.8 + r() * 0.8, 130, 2.6, 0.55, 2) }) })
     const L = (c, r, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: r, ...o })
     const V = { go: new T.MeshStandardMaterial({ roughness: 0.5 }), nen: L('#cdbfaa', 0.85), da: new T.MeshStandardMaterial({ map: anhDa, roughness: 0.18 }), ni: L('#b7a188', 1), toi: L('#2a201a', 0.8), kinh: new T.MeshPhysicalMaterial({ color: '#cfd3cf', transparent: true, opacity: 0.16, roughness: 0.05 }), khung: L('#26211d', 0.4, { metalness: 0.6 }), den: L('#070809', 0.15), led: new T.MeshBasicMaterial({ color: '#ffdca8' }), tuong: L('#ebe5db', 1, { emissive: '#d9cdbb', emissiveIntensity: 0.16 }), tran: L('#f4f0ea', 1, { emissive: '#e9dfd0', emissiveIntensity: 0.42 }), san: new T.MeshStandardMaterial({ roughness: 0.45, color: '#d8c3a8' }), vai: L('#efe9e0', 1), chan: L('#a08b74', 1), gom: L('#40342b', 0.6), gomsang: L('#d9cebf', 0.7), tham: L('#d6ccbd', 1) }
     { const t = anhGo(GO.soi); V.san.map = t }
