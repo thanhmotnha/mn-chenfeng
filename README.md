@@ -102,7 +102,6 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Vẽ vào Chenfeng:** đứng nhìn vào tường, bấm đầu **trái** của vách trên mép tường rồi bấm một điểm bên **phải**. Vách tự xoay theo tường, lưng nằm đúng mép tường. *Hoàn tác* ở thẻ Kết quả bỏ cả vách.
 - Dày ván, khổ ván, kiểu khoan lấy theo Chuẩn xưởng. Tấm ốp và xương không khoan lỗ; tủ trong vách khoan như tủ thường.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
-- **Dao cắt vách CNC của xưởng: Ø6** (xưởng xác nhận 12/2026), là cỡ để sẵn.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
 
 ## Chân tủ lùi 1 thân ván (bản 1.46.1)
