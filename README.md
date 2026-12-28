@@ -102,7 +102,7 @@ Dùng Tampermonkey thay cho tiện ích: cài [mn-chenfeng.user.js](https://raw.
 - **Vẽ vào Chenfeng:** đứng nhìn vào tường, bấm đầu **trái** của vách trên mép tường rồi bấm một điểm bên **phải**. Vách tự xoay theo tường, lưng nằm đúng mép tường. *Hoàn tác* ở thẻ Kết quả bỏ cả vách.
 - Dày ván, khổ ván, kiểu khoan lấy theo Chuẩn xưởng. Tấm ốp và xương không khoan lỗ; tủ trong vách khoan như tủ thường.
 - **Chưa có trên tấm, xưởng tự lo:** cánh khung nhôm kính (đặt ngoài, có kích thước trong thẻ Kết quả) và lỗ bản lề của nó, rãnh đèn LED, ke treo kệ tivi.
-- **Bản 1.49.5, hết treo khi mở:** trước đó bấm Phối vách có thể làm Chrome đứng, vì vân đá được vẽ bằng cách làm mờ từng nét một. Máy có card đồ hoạ rảnh thì mất chừng một giây; lúc Chrome phải vẽ bằng phần mềm thì đứng từ 18 giây tới 4 phút. Nay vẽ hết nét rồi làm mờ một lần, mở dưới một giây ở cả hai trường hợp.
+- **Bản 1.46.2 (phát hành riêng 28/12/2026) và 1.49.5, hết treo khi mở:** trước đó bấm Phối vách có thể làm Chrome đứng, vì vân đá được vẽ bằng cách làm mờ từng nét một. Máy có card đồ hoạ rảnh thì mất chừng một giây; lúc Chrome phải vẽ bằng phần mềm thì đứng từ 18 giây tới 4 phút. Nay vẽ hết nét rồi làm mờ một lần, mở dưới một giây ở cả hai trường hợp.
 - **Số tạm đặt, chưa hỏi xưởng [CĐ]:** tủ sâu 350, kệ tivi sâu 400, tủ dưới cao 700, nỉ cao 1150, lam nhô 40.
 
 ## Rãnh đèn dưới nóc và đợt (bản 1.49.3)
